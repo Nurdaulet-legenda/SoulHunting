@@ -1,0 +1,12 @@
+{
+  "name": "soul-hunting-art",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Генератор спрайт-листов SOUL HUNTING: SVG-кадры -> PNG-листы",
+  "scripts": {
+    "gen": "node gen.js"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

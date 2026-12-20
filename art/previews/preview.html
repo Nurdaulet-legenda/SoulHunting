@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SOUL HUNTING: превью спрайтов</title>
+<style>
+  body { margin: 0; padding: 24px; background: #15121f; color: #e6e1f5; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; color: #8ff7ff; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; }
+  figcaption { color: #a59fc0; font-size: 12px; }
+  canvas, .sheet { image-rendering: pixelated; background: #241f33; border: 1px solid #3b3552; }
+  .empty { color: #a59fc0; }
+  label { color: #a59fc0; }
+</style>
+</head>
+<body>
+<h1>Превью спрайтов</h1>
+<label>Масштаб <input id="zoom" type="range" min="1" max="8" value="4"></label>
+<div id="out"></div>
+
+<script src="sheets.js"></script>
+<script>
+  const out = document.getElementById('out');
+  const zoomInput = document.getElementById('zoom');
+  const sheets = window.SHEETS || {};
+  const players = [];
+
+  if (!Object.keys(sheets).length) {
+    out.innerHTML = '<p class="empty">Листов нет. Запусти <code>npm run gen</code> в art/source.</p>';
+  }
+
+  for (const [name, sheet] of Object.entries(sheets)) {
+    const h2 = document.createElement('h2');
+    h2.textContent = name;
+    out.appendChild(h2);
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    out.appendChild(row);
+
+    const img = new Image();
+    img.src = sheet.image;
+    img.className = 'sheet';
+    const full = document.createElement('figure');
+    full.appendChild(img);
+    full.insertAdjacentHTML('beforeend', '<figcaption>весь лист</figcaption>');
+    row.appendChild(full);
+
+    for (const [animName, anim] of Object.entries(sheet.animations)) {
+      const canvas = document.createElement('canvas');
+      const fig = document.createElement('figure');
+      fig.appendChild(canvas);
+      fig.insertAdjacentHTML('beforeend', `<figcaption>${animName} · ${anim.fps} fps</figcaption>`);
+      row.appendChild(fig);
+      players.push({ img, anim, canvas, start: performance.now() });
+    }
+    img.onload = resize;
+  }
+
+  function resize() {
+    const z = +zoomInput.value;
+    document.querySelectorAll('.sheet').forEach(i => { if (i.naturalWidth) i.style.width = i.naturalWidth * z + 'px'; });
+    for (const p of players) {
+      const [w, h] = [p.anim.frames[0].w, p.anim.frames[0].h];
+      p.canvas.width = w * z;
+      p.canvas.height = h * z;
+    }
+  }
+  zoomInput.oninput = resize;
+  resize();
+
+  function tick(now) {
+    for (const p of players) {
+      if (!p.img.complete || !p.img.naturalWidth) continue;
+      const n = p.anim.frames.length;
+      let i = Math.floor((now - p.start) / 1000 * p.anim.fps);
+      i = p.anim.loop ? i % n : Math.min(i, n - 1);
+      const f = p.anim.frames[i];
+      const ctx = p.canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, p.canvas.width, p.canvas.height);
+      ctx.drawImage(p.img, f.x, f.y, f.w, f.h, 0, 0, p.canvas.width, p.canvas.height);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

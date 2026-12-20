@@ -1,0 +1,30 @@
+# --- OS / редакторы ---
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
+
+# --- Node (генератор спрайтов) ---
+node_modules/
+
+# --- Godot ---
+godot-prototype/.godot/
+godot-prototype/.mono/
+godot-prototype/export_presets.cfg
+godot-prototype/bin/
+godot-prototype/obj/
+
+# --- Unity ---
+unity-prototype/[Ll]ibrary/
+unity-prototype/[Tt]emp/
+unity-prototype/[Oo]bj/
+unity-prototype/[Bb]uild/
+unity-prototype/[Bb]uilds/
+unity-prototype/[Ll]ogs/
+unity-prototype/[Uu]ser[Ss]ettings/
+unity-prototype/*.csproj
+unity-prototype/*.sln
+unity-prototype/*.user
+unity-prototype/*.pidb
+unity-prototype/*.booproj
