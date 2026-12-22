@@ -1,0 +1,1269 @@
+'use strict';
+// SOUL HUNTING: браузерный прототип, чтобы посмотреть спрайты духов в игре.
+// Комнаты подземелья, волны врагов, души с поверженных врагов, портал в следующую комнату.
+// Каждая 5-я комната с боссом.
+//
+// Параметры адреса (для проверки): ?hero=swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
+
+// ---------- Константы ----------
+const VIEW_W = 640, VIEW_H = 360, TILE = 32;
+const FOOT = 40;    // от опорной точки кадра (72,72) до «ног» духа: тут проверяются стены
+const GROUND = 45;  // уровень земли в кадре: y = 117 − 72, тут рисуется тень
+// Насколько далеко вперёд от опорной точки дотягиваются меч и волна (измерено по кадрам *_wide.png)
+const SWORD_TIP  = [0, 0, 0, 0, 10, 63, 114, 159, 162, 181, 170, 130, 74, 17, 0, 0];
+const WAVE_FRONT = [0, 0, 0, 0, 0, 0, 53, 56, 72, 91, 109, 120, 135, 151, 164, 0];
+
+const params = new URLSearchParams(location.search);
+const SPR = window.SPRITES || {};
+const TM = window.TileMap;     // тайлы и комнаты: tilemap.js, настройки в tiles.js
+const MAPS = window.MAPS || {}; // нарисованные в редакторе комнаты: maps.js
+
+// ---------- Холсты ----------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const world = document.createElement('canvas');
+world.width = VIEW_W; world.height = VIEW_H;
+const wctx = world.getContext('2d');
+const tmp = document.createElement('canvas');
+tmp.width = 256; tmp.height = 144;
+const tctx = tmp.getContext('2d');
+let S = 1; // во сколько раз логический экран 640×360 растянут на реальный
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  let s = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H) * dpr;
+  if (s >= 2) s = Math.floor(s); // целый масштаб: пиксели одинаковые
+  S = Math.max(0.5, s);
+  canvas.width = Math.round(VIEW_W * S);
+  canvas.height = Math.round(VIEW_H * S);
+  canvas.style.width = canvas.width / dpr + 'px';
+  canvas.style.height = canvas.height / dpr + 'px';
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Утилиты ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+// ---------- Ввод ----------
+const keys = new Set();
+const pressedAt = {};
+const clock = () => performance.now() / 1000;
+const mouse = { sx: VIEW_W / 2, sy: VIEW_H / 2, left: false, right: false };
+const down = code => keys.has(code);
+const recently = (code, win = 0.3) => clock() - (pressedAt[code] ?? -9) < win;
+
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'Tab'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(e.code);
+  pressedAt[e.code] = clock();
+  onKey(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); mouse.left = mouse.right = false; });
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.sx = (e.clientX - r.left) * VIEW_W / r.width;
+  mouse.sy = (e.clientY - r.top) * VIEW_H / r.height;
+});
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) { mouse.left = true; pressedAt.Mouse0 = clock(); onClick(); }
+  if (e.button === 2) { mouse.right = true; pressedAt.Mouse2 = clock(); }
+});
+addEventListener('mouseup', e => {
+  if (e.button === 0) mouse.left = false;
+  if (e.button === 2) mouse.right = false;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- Герои ----------
+const HEROES = {
+  swamp_spirit: {
+    title: 'Болотный дух',
+    hp: 12, speed: 125,
+    skills: {
+      primary:   { key: 'ЛКМ',    name: 'Взмах',        cd: 0 },
+      secondary: { key: 'ПКМ',    name: 'Выпад',        cd: 0.8 },
+      special:   { key: 'Пробел', name: 'Меч-бумеранг', cd: 4 },
+      super:     { key: 'E',      name: 'Невидимость',  cd: 12 },
+    },
+    showcase: ['idle', 'fly', 'slash', 'thrust', 'sword_return', 'vanish', 'stealth_outline', 'reveal',
+      'hurt', 'idle_front', 'idle_side', 'idle_back', 'idle_left', 'death', 'spawn'],
+  },
+  fire_reaper: {
+    title: 'Огненный жнец',
+    hp: 10, speed: 115,
+    skills: {
+      primary:   { key: 'ЛКМ',    name: 'Коса',           cd: 0 },
+      secondary: { key: 'ПКМ',    name: 'Огненный шар',   cd: 0.45 },
+      special:   { key: 'Пробел', name: 'Огненная волна', cd: 4 },
+      super:     { key: 'E',      name: 'Синее пламя',    cd: 14 },
+    },
+    showcase: ['idle', 'fly', 'scythe', 'fireball', 'fireball_cast', 'fireball_fly', 'fireball_fade',
+      'flame_wave', 'ignite', 'blue_idle', 'blue_fly', 'blue_scythe', 'blue_fireball', 'blue_fireball_cast',
+      'blue_fireball_fly', 'blue_fireball_fade', 'blue_flame_wave', 'cooldown', 'hurt', 'idle_front', 'idle_side',
+      'idle_back', 'idle_left', 'death', 'spawn'],
+  },
+};
+const HERO_KINDS = Object.keys(HEROES).filter(k => SPR[k]);
+
+// ---------- Состояние игры ----------
+const G = {
+  state: 'loading', error: null, time: 0,
+  hero: null, player: null, enemies: [], projectiles: [], effects: [], particles: [], souls: [], texts: [], debugShapes: [],
+  room: null, roomNo: 0, waves: [], waveTimer: 0, portal: null, soulsCount: 0, bestRoom: 0,
+  cam: { x: 0, y: 0 }, shake: 0, zoom: params.get('zoom') === '2' ? 2 : 1,
+  debug: params.has('debug'), slow: false, demo: params.has('demo'),
+  fade: 0, fadeDir: 0, onFade: null, message: null, messageT: 0,
+  cards: [],
+};
+
+// ---------- Загрузка спрайтов ----------
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('Не загрузилась картинка: ' + src));
+    img.src = src;
+  });
+}
+
+async function loadAll() {
+  if (!HERO_KINDS.length) throw new Error('Нет данных спрайтов. Запусти: node web-prototype/build-sprites.js');
+  const cache = {};
+  const load = src => (cache[src] ||= loadImage(src));
+  G.tilesImg = await load(TM.TS.image);
+  for (const def of Object.values(SPR)) {
+    def.img = await load(def.sheet);
+    for (const a of Object.values(def.animations)) {
+      if (a.wide_sheet) a.wideImg = await load(def.base + a.wide_sheet);
+      if (a.image) a.img = await load(def.base + a.image); // анимация из отдельной картинки (extra.json)
+    }
+  }
+}
+
+// Прямоугольник кадра в листе. Анимации на 16 кадров идут двумя строками по 8.
+// Для особых атак берём широкую таблицу 256×144, чтобы меч и волна не обрезались.
+// У анимаций из extra.json своя картинка, а иногда и свой размер кадра и опорная точка.
+function frameRect(def, name, i) {
+  const a = def.animations[name];
+  const per = a.frames_per_row || 8;
+  if (a.wideImg) {
+    const [fw, fh] = a.wide_frame_size;
+    return { img: a.wideImg, sx: (i % per) * fw, sy: Math.floor(i / per) * fh, sw: fw, sh: fh, px: a.wide_pivot[0], py: a.wide_pivot[1] };
+  }
+  const [fw, fh] = a.frame_size || def.frame_size;
+  const [px, py] = a.pivot || def.pivot;
+  const col = (a.col || 0) + (i % per);
+  return { img: a.img || def.img, sx: col * fw, sy: (a.row + Math.floor(i / per)) * fh, sw: fw, sh: fh, px, py };
+}
+
+// ---------- Актёры: игрок и враги ----------
+function makeActor(kind, x, y, o = {}) {
+  return {
+    kind, def: SPR[kind], x, y, team: o.team,
+    scale: o.scale || 1, hp: o.hp, maxHp: o.hp, speed: o.speed || 60,
+    boss: !!o.boss, blue: !!o.blue,
+    flip: false, moving: false,
+    anim: { name: null, t: 0, last: -1 }, action: null,
+    flash: 0, invuln: 0, kbx: 0, kby: 0,
+    dead: false, remove: false, spawning: false,
+    cd: rand(0.6, 1.4), cd2: 3, hurtLock: 0, wanderT: 0, wx: 0, wy: 0, strafe: Math.random() < 0.5 ? -1 : 1,
+  };
+}
+const bodyY = a => a.y - 4 * a.scale;
+const bodyR = a => 15 * a.scale;
+const alive = a => a && !a.dead && !a.spawning && !a.remove;
+const targetsOf = a => (a.team === 'player' ? G.enemies : [G.player]);
+
+const animInfo = a => a.def.animations[a.anim.name];
+function play(a, name, restart = false) {
+  if (!a.def.animations[name]) name = a.def.animations['idle'] ? 'idle' : Object.keys(a.def.animations)[0];
+  if (a.anim.name === name && !restart) return;
+  a.anim.name = name; a.anim.t = 0; a.anim.last = -1;
+}
+function frameOf(a) {
+  const i = animInfo(a);
+  const f = Math.floor(a.anim.t / i.frame_ms);
+  return i.loop ? f % i.frames : Math.min(f, i.frames - 1);
+}
+const animDone = a => !animInfo(a).loop && a.anim.t >= animInfo(a).frames * animInfo(a).frame_ms;
+// Во время «синего пламени» берём blue_-версию анимации, если она есть.
+const variant = (a, n) => (a.blue && a.def.animations['blue_' + n] ? 'blue_' + n : n);
+
+// Действие: анимация, которая проигрывается один раз и умеет реагировать на номер кадра.
+function startAction(a, name, opts = {}) {
+  a.action = { name, moveMul: 0.35, lockFacing: true, ...opts };
+  play(a, variant(a, name), true);
+}
+
+function tickAnim(a, dt) {
+  a.anim.t += dt * 1000;
+  const act = a.action;
+  if (!act) return;
+  const name = a.anim.name, info = animInfo(a);
+  const f = Math.min(Math.floor(a.anim.t / info.frame_ms), info.frames - 1);
+  while (a.anim.last < f && a.action === act && a.anim.name === name) {
+    a.anim.last++;
+    if (act.onFrame) act.onFrame(a.anim.last);
+  }
+  if (a.action !== act) return;
+  if (act.update) act.update(dt, frameOf(a));
+  if (a.action === act && animDone(a)) {
+    a.action = null;
+    if (act.onEnd) act.onEnd();
+  }
+}
+
+// ---------- Комната ----------
+// Комната — сетка клеток 32×32, в каждой номер тайла из art/tiles/tileset.png.
+// Нарисованные комнаты берутся из maps.js, остальные строятся случайно (tilemap.js).
+const solidAt = (tx, ty) => TM.solidAt(G.room, tx, ty);
+const solidPx = (x, y) => solidAt(Math.floor(x / TILE), Math.floor(y / TILE));
+
+function hitsWall(cx, cy, r) {
+  const x0 = Math.floor((cx - r) / TILE), x1 = Math.floor((cx + r) / TILE);
+  const y0 = Math.floor((cy - r) / TILE), y1 = Math.floor((cy + r) / TILE);
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      if (!solidAt(tx, ty)) continue;
+      const nx = clamp(cx, tx * TILE, tx * TILE + TILE), ny = clamp(cy, ty * TILE, ty * TILE + TILE);
+      if ((cx - nx) ** 2 + (cy - ny) ** 2 < r * r) return true;
+    }
+  }
+  return false;
+}
+
+function moveActor(a, dx, dy) {
+  const r = 10 * a.scale, fo = FOOT * a.scale;
+  if (!hitsWall(a.x + dx, a.y + fo, r)) a.x += dx;
+  if (!hitsWall(a.x, a.y + dy + fo, r)) a.y += dy;
+}
+
+function makeRoom(n, boss) {
+  const room = MAPS[n] ? TM.fromMap(MAPS[n]) : TM.generate(boss);
+  room.boss = boss;
+  room.drawn = !!MAPS[n];
+  room.open = TM.reachable(room); // клетки, куда может дойти игрок: тут появляются враги
+  room.canvas = document.createElement('canvas');
+  room.canvas.width = room.pw; room.canvas.height = room.ph;
+  TM.render(room.canvas.getContext('2d'), G.tilesImg, room);
+  return room;
+}
+
+const cellCenter = ([tx, ty]) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+
+function findSpawn(scale = 1) {
+  const r = G.room, p = G.player;
+  // клетка над врагом тоже должна быть полом, иначе спрайт залезет в стену
+  const cells = r.open.filter(([tx, ty]) => !solidAt(tx, ty - 1));
+  for (let i = 0; i < 200 && cells.length; i++) {
+    const f = cellCenter(pick(cells));
+    const x = f.x, y = f.y - FOOT * scale;
+    if (hitsWall(f.x, f.y, 14 * scale)) continue;
+    if (p && dist(x, y, p.x, p.y) < 160) continue;
+    if (G.enemies.some(e => dist(x, y, e.x, e.y) < 44 * scale)) continue;
+    return { x, y };
+  }
+  const f = cellCenter(r.open.length ? pick(r.open) : r.player);
+  return { x: f.x, y: f.y - FOOT * scale };
+}
+
+// ---------- Игра: старт, комнаты, волны ----------
+function startGame(kind) {
+  G.hero = kind;
+  G.soulsCount = 0;
+  const p = makeActor(kind, 0, 0, { hp: HEROES[kind].hp, team: 'player', speed: HEROES[kind].speed });
+  p.cds = { primary: 0, secondary: 0, special: 0, super: 0 };
+  p.stealth = 0; p.blueT = 0; p.ambush = false;
+  G.player = p;
+  G.state = 'play';
+  startRoom(Math.max(1, parseInt(params.get('room'), 10) || 1));
+  p.spawning = true;
+  startAction(p, 'spawn', { moveMul: 0, onEnd: () => { p.spawning = false; } });
+}
+
+function startRoom(n) {
+  const boss = n % 5 === 0;
+  G.roomNo = n;
+  G.bestRoom = Math.max(G.bestRoom, n);
+  G.room = makeRoom(n, boss);
+  G.enemies = []; G.projectiles = []; G.effects = []; G.souls = []; G.particles = []; G.texts = [];
+  const p = G.player, start = cellCenter(G.room.player);
+  p.x = start.x;
+  p.y = start.y - FOOT;
+  G.portal = { ...cellCenter(G.room.portal), active: false, t: 0 };
+  G.waves = boss ? bossWaves(n) : buildWaves(n);
+  G.waveTimer = 1.2;
+  snapCamera();
+  showMessage(boss ? `Комната ${n}: логово босса` : `Комната ${n}`);
+}
+
+function enemyOpts(kind, n) {
+  return kind === 'swamp_spirit'
+    ? { hp: 7 + n, speed: 62, team: 'enemy' }
+    : { hp: 5 + Math.round(n * 0.8), speed: 48, team: 'enemy' };
+}
+
+function buildWaves(n) {
+  const waves = [];
+  const count = n >= 3 ? 2 : 1;
+  for (let w = 0; w < count; w++) {
+    const wave = [];
+    const size = Math.min(2 + n + w, 7);
+    for (let i = 0; i < size; i++) {
+      const kind = Math.random() < 0.4 ? 'fire_reaper' : 'swamp_spirit';
+      wave.push({ kind, opts: enemyOpts(kind, n) });
+    }
+    waves.push(wave);
+  }
+  return waves;
+}
+
+function bossWaves(n) {
+  return [[
+    { kind: 'fire_reaper', opts: { hp: 50 + n * 4, speed: 42, team: 'enemy', boss: true, scale: 2, blue: true } },
+    { kind: 'swamp_spirit', opts: enemyOpts('swamp_spirit', n) },
+    { kind: 'swamp_spirit', opts: enemyOpts('swamp_spirit', n) },
+  ]];
+}
+
+function spawnEnemy(kind, opts) {
+  const pos = findSpawn(opts.scale || 1);
+  const e = makeActor(kind, pos.x, pos.y, opts);
+  e.spawning = true;
+  startAction(e, 'spawn', { moveMul: 0, onEnd: () => { e.spawning = false; } });
+  G.enemies.push(e);
+}
+
+function updateWaves(dt) {
+  if (G.enemies.some(e => !e.dead)) return;
+  if (G.waves.length) {
+    G.waveTimer -= dt;
+    if (G.waveTimer <= 0) {
+      for (const s of G.waves.shift()) spawnEnemy(s.kind, s.opts);
+      G.waveTimer = 0.8;
+    }
+  } else if (!G.portal.active && G.enemies.length === 0) {
+    G.portal.active = true;
+    const p = G.player;
+    p.hp = Math.min(p.maxHp, p.hp + 2);
+    showMessage('Комната очищена: входи в портал');
+  }
+}
+
+function nextRoom() {
+  transition(() => startRoom(G.roomNo + 1));
+}
+
+function transition(fn) {
+  if (G.fadeDir !== 0) return;
+  G.fadeDir = 1;
+  G.onFade = fn;
+}
+
+function showMessage(text) { G.message = text; G.messageT = 2.5; }
+
+function gameOver() { G.state = 'over'; }
+
+// ---------- Урон ----------
+function hurt(t, dmg, fromX, fromY, src) {
+  if (!alive(t) || t.invuln > 0) return false;
+  let d = dmg * (src && src.blue ? 1.5 : 1);
+  if (src && src.ambush) {
+    d *= 2; src.ambush = false;
+    addText(src.x, src.y - 46, 'ЗАСАДА ×2', [143, 247, 255]);
+  }
+  d = Math.round(d * 10) / 10;
+  t.hp -= d;
+  t.flash = 0.12;
+  const ang = Math.atan2(t.y - fromY, t.x - fromX);
+  const kb = t.boss ? 40 : 170;
+  t.kbx = Math.cos(ang) * kb; t.kby = Math.sin(ang) * kb;
+  addText(t.x, t.y - 34 * t.scale, fmt(d), t === G.player ? [255, 107, 107] : [255, 240, 220]);
+  burst(t.x, bodyY(t), t.kind === 'fire_reaper' ? (t.blue ? [110, 180, 255] : [255, 150, 70]) : [120, 230, 210], 8);
+
+  if (t.hp <= 0) { kill(t); return true; }
+  if (t === G.player) {
+    t.invuln = 0.8;
+    G.shake = Math.max(G.shake, 4);
+    if (!t.action) startAction(t, 'hurt', { moveMul: 1, lockFacing: false });
+  } else {
+    G.shake = Math.max(G.shake, 1.5);
+    if (!t.boss && t.hurtLock <= 0) { t.hurtLock = 1; startAction(t, 'hurt', { moveMul: 0 }); }
+  }
+  return true;
+}
+
+function kill(t) {
+  t.dead = true; t.hp = 0; t.action = null; t.stealth = 0;
+  G.shake = Math.max(G.shake, t.boss ? 8 : 3);
+  startAction(t, 'death', {
+    moveMul: 0,
+    onEnd: () => { if (t === G.player) gameOver(); else t.remove = true; },
+  });
+  if (t !== G.player) {
+    const n = t.boss ? 10 : randInt(1, 2);
+    for (let i = 0; i < n; i++) {
+      G.souls.push({ x: t.x, y: t.y + 10, vx: rand(-80, 80), vy: rand(-80, 80), t: 0, ph: Math.random() * 6 });
+    }
+  }
+}
+
+function debugShape(s) { if (G.debug) G.debugShapes.push({ ...s, life: 0.2 }); }
+
+// Удар по кругу перед атакующим (взмах меча, коса).
+function hitCircle(a, ox, oy, r, dmg) {
+  const dir = a.flip ? -1 : 1, s = a.scale;
+  const cx = a.x + dir * ox * s, cy = a.y + oy * s, R = r * s;
+  debugShape({ type: 'circle', x: cx, y: cy, r: R });
+  for (const t of targetsOf(a)) {
+    if (alive(t) && dist(cx, cy, t.x, bodyY(t)) < R + bodyR(t)) hurt(t, dmg, a.x, a.y, a);
+  }
+}
+
+// Удар полосой вперёд от x0 до x1 (выпад, меч-бумеранг, огненная волна).
+function hitBand(a, x0, x1, oy, hh, dmg, hitSet) {
+  if (x1 <= x0) return;
+  const dir = a.flip ? -1 : 1, s = a.scale, cy = a.y + oy * s;
+  debugShape({ type: 'rect', x: dir > 0 ? a.x + x0 * s : a.x - x1 * s, y: cy - hh * s, w: (x1 - x0) * s, h: hh * 2 * s });
+  for (const t of targetsOf(a)) {
+    if (!alive(t)) continue;
+    const fx = (t.x - a.x) * dir, r = bodyR(t);
+    if (fx < x0 * s - r || fx > x1 * s + r) continue;
+    if (Math.abs(bodyY(t) - cy) > hh * s + r * 0.6) continue;
+    if (hitSet) { if (hitSet.has(t)) continue; hitSet.add(t); }
+    hurt(t, dmg, a.x, a.y, a);
+  }
+}
+
+// Бросок огненного шара. Если есть fireball_cast (бросок без нарисованного шара, см. extra.json),
+// снаряд появляется ровно там, где шар отрывается от руки, и летит туда, куда целились.
+function castFireball(a, release, moveMul = 0.5) {
+  const name = a.def.animations.fireball_cast ? 'fireball_cast' : 'fireball';
+  const info = a.def.animations[variant(a, name)];
+  const relFrame = info.events && info.events.release !== undefined ? info.events.release : 3;
+  const [ox, oy] = info.release_offset || [30, 0];
+  startAction(a, name, {
+    moveMul,
+    onFrame: f => { if (f === relFrame) release(a.x + (a.flip ? -1 : 1) * ox * a.scale, a.y + oy * a.scale); },
+  });
+}
+
+function shootFireball(a, x, y, ang, opts = {}) {
+  const s = a.scale, blue = a.blue, speed = opts.speed || 260;
+  G.projectiles.push({
+    x, y, gy: FOOT * s, ang, scale: s, def: a.def, blue, t: 0,
+    vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+    r: 5 * s, dmg: (opts.dmg || 2) * (blue ? 1.5 : 1), team: a.team, life: 2.5,
+    rgb: blue ? [110, 180, 255] : [255, 140, 60],
+  });
+}
+
+// Угасание шара (кадры 6–7 из броска) там, где он врезался или долетел.
+function fadeFireball(b) {
+  const name = (b.blue ? 'blue_' : '') + 'fireball_fade';
+  if (b.def && b.def.animations[name]) G.effects.push({ def: b.def, name, t: 0, x: b.x, y: b.y, gy: b.gy, ang: b.ang, scale: b.scale });
+}
+
+// ---------- Умения героев ----------
+const SKILLS = {
+  swamp_spirit: {
+    primary(p) {
+      startAction(p, 'slash', { onFrame: f => { if (f === 4) hitCircle(p, 34, -6, 38, 3); } });
+    },
+    secondary(p) {
+      startAction(p, 'thrust', {
+        moveMul: 0,
+        update: (dt, f) => { if (f >= 2 && f <= 4) moveActor(p, (p.flip ? -1 : 1) * 230 * dt, 0); },
+        onFrame: f => { if (f === 4) hitBand(p, 0, 70, -4, 14, 4); },
+      });
+    },
+    special(p) {
+      const out = new Set(), back = new Set();
+      startAction(p, 'sword_return', {
+        moveMul: 0.25,
+        update: (dt, f) => { if (f >= 5 && f <= 12) hitBand(p, 24, SWORD_TIP[f], -3, 16, 3, f <= 8 ? out : back); },
+      });
+    },
+    super(p) {
+      startAction(p, 'vanish', { moveMul: 0.5, onEnd: () => { p.stealth = 5; } });
+    },
+  },
+  fire_reaper: {
+    primary(p) {
+      startAction(p, 'scythe', { onFrame: f => { if (f === 4) hitCircle(p, 28, -12, 44, 4); } });
+    },
+    secondary(p) {
+      castFireball(p, (x, y) => shootFireball(p, x, y, Math.atan2(p.aim.y - y, p.aim.x - x)));
+    },
+    special(p) {
+      const hit = new Set();
+      startAction(p, 'flame_wave', {
+        moveMul: 0,
+        update: (dt, f) => { if (f >= 6 && f <= 14) hitBand(p, 20, WAVE_FRONT[f], 4, 26, 5, hit); },
+      });
+    },
+    super(p) {
+      startAction(p, 'ignite', { moveMul: 0.3, onEnd: () => { p.blue = true; p.blueT = 6; } });
+    },
+  },
+};
+
+function endStealth(p, ambush) {
+  p.stealth = 0;
+  startAction(p, 'reveal', { moveMul: 0.6, onEnd: () => { if (ambush) p.ambush = true; } });
+}
+
+function dirIdle(ax, ay) {
+  if (Math.abs(ay) > Math.abs(ax)) return ay < 0 ? 'idle_back' : 'idle_front';
+  return ax < 0 ? 'idle_left' : 'idle_side';
+}
+
+function mouseWorld() {
+  return { x: G.cam.x + mouse.sx / G.zoom, y: G.cam.y + mouse.sy / G.zoom };
+}
+
+// Автопилот для режима ?demo: сам ходит и бьёт ближайшего врага.
+function demoControl(p) {
+  const w = {};
+  let ix = 0, iy = 0, aim = { x: p.x + (p.flip ? -50 : 50), y: p.y };
+  let t = null, bd = 1e9;
+  for (const e of G.enemies) {
+    if (!alive(e)) continue;
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d < bd) { bd = d; t = e; }
+  }
+  if (t) {
+    aim = { x: t.x, y: bodyY(t) };
+    const want = p.kind === 'swamp_spirit' ? 50 : 130;
+    const dx = t.x - p.x, dy = t.y - p.y;
+    if (bd > want + 20) { ix = dx / bd; iy = dy / bd; }
+    else if (bd < want - 30) { ix = -dx / bd; iy = -dy / bd; }
+    else if (Math.abs(dy) > 10) iy = Math.sign(dy);
+    const aligned = Math.abs(dy) < 25;
+    if (p.cds.super <= 0 && !p.blue && !p.stealth && G.time > 3) w.super = true;
+    else if (aligned && p.cds.special <= 0 && bd < 170) w.special = true;
+    else if (bd < 70) w.primary = true;
+    else if (p.cds.secondary <= 0 && (p.kind === 'fire_reaper' || (aligned && bd < 100))) w.secondary = true;
+  } else if (G.portal.active) {
+    const dx = G.portal.x - p.x, dy = G.portal.y - (p.y + FOOT), d = Math.hypot(dx, dy);
+    if (d > 4) { ix = dx / d; iy = dy / d; }
+    aim = { x: G.portal.x, y: G.portal.y };
+  }
+  return { ix, iy, aim, w };
+}
+
+function updatePlayer(p, dt) {
+  const hero = HEROES[p.kind];
+  for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
+  p.invuln = Math.max(0, p.invuln - dt);
+  p.flash = Math.max(0, p.flash - dt);
+  if (p.dead) { tickAnim(p, dt); return; }
+
+  let ix, iy, aim, w;
+  if (G.demo) ({ ix, iy, aim, w } = demoControl(p));
+  else {
+    ix = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0);
+    iy = (down('KeyS') || down('ArrowDown') ? 1 : 0) - (down('KeyW') || down('ArrowUp') ? 1 : 0);
+    aim = mouseWorld();
+    w = {
+      primary: mouse.left || recently('Mouse0'),
+      secondary: mouse.right || recently('Mouse2'),
+      special: down('Space') || down('KeyQ') || recently('Space') || recently('KeyQ'),
+      super: down('KeyE') || recently('KeyE'),
+    };
+  }
+  const len = Math.hypot(ix, iy);
+  if (len > 0) { ix /= len; iy /= len; }
+  p.aim = aim;
+  const ax = aim.x - p.x, ay = aim.y - bodyY(p);
+
+  if (!p.action || !p.action.lockFacing) p.flip = ax < 0;
+  const mul = p.action ? p.action.moveMul : 1;
+  p.moving = len > 0 && mul > 0;
+  moveActor(p, (ix * hero.speed * mul + p.kbx) * dt, (iy * hero.speed * mul + p.kby) * dt);
+  const damp = Math.exp(-10 * dt);
+  p.kbx *= damp; p.kby *= damp;
+
+  // таймеры суперспособностей
+  if (p.stealth > 0) {
+    p.stealth -= dt;
+    if (p.stealth <= 0 && !p.action) endStealth(p, false);
+  }
+  if (p.blue) {
+    p.blueT -= dt;
+    if (p.blueT <= 0 && !p.action) { p.blue = false; startAction(p, 'cooldown', { moveMul: 0.6 }); }
+  }
+
+  // умения (анимацию получения урона можно прервать атакой)
+  if ((!p.action || p.action.name === 'hurt') && !p.spawning) {
+    const sk = SKILLS[p.kind];
+    const use = slot => { p.cds[slot] = hero.skills[slot].cd; pressedAt[{ primary: 'Mouse0', secondary: 'Mouse2' }[slot]] = -9; sk[slot](p); };
+    if (p.stealth > 0) {
+      if (w.primary || w.secondary || w.special) endStealth(p, true);
+    } else if (w.super && p.cds.super <= 0 && !p.blue) {
+      p.cds.super = hero.skills.super.cd; pressedAt.KeyE = -9; sk.super(p);
+    } else if (w.special && p.cds.special <= 0) {
+      p.cds.special = hero.skills.special.cd; pressedAt.Space = pressedAt.KeyQ = -9; sk.special(p);
+    } else if (w.secondary && p.cds.secondary <= 0) use('secondary');
+    else if (w.primary && p.cds.primary <= 0) use('primary');
+  }
+
+  if (!p.action) {
+    const n = p.stealth > 0 ? 'stealth_outline' : p.moving ? 'fly' : dirIdle(ax, ay);
+    play(p, variant(p, n));
+  }
+  tickAnim(p, dt);
+}
+
+// ---------- Враги ----------
+function enemyAttack(e, p, d, dx, dy) {
+  const s = e.scale;
+  if (e.kind === 'swamp_spirit') {
+    if (d < 60 * s) {
+      startAction(e, 'slash', { moveMul: 0.2, onFrame: f => { if (f === 4) hitCircle(e, 34, -6, 36, 1); } });
+      e.cd = rand(1.0, 1.6);
+      return true;
+    }
+    if (d < 110 && Math.abs(dy) < 25) {
+      startAction(e, 'thrust', {
+        moveMul: 0,
+        update: (dt, f) => { if (f >= 2 && f <= 4) moveActor(e, (e.flip ? -1 : 1) * 200 * dt, 0); },
+        onFrame: f => { if (f === 4) hitBand(e, 0, 70, -4, 14, 1); },
+      });
+      e.cd = rand(1.8, 2.6);
+      return true;
+    }
+    return false;
+  }
+  // огненный жнец
+  if (d < 55 * s) {
+    startAction(e, 'scythe', { moveMul: 0, onFrame: f => { if (f === 4) hitCircle(e, 28, -12, 40, e.boss ? 2 : 1); } });
+    e.cd = rand(1.2, 1.8);
+    return true;
+  }
+  if (e.boss && e.cd2 <= 0 && Math.abs(dy) < 40 * s && d < 200 * s) {
+    const hit = new Set();
+    startAction(e, 'flame_wave', {
+      moveMul: 0,
+      update: (dt, f) => { if (f >= 6 && f <= 14) hitBand(e, 20, WAVE_FRONT[f], 4, 26, 2, hit); },
+    });
+    e.cd2 = 5; e.cd = 1.2;
+    return true;
+  }
+  if (d < 340) {
+    castFireball(e, (x, y) => {
+      const ang = Math.atan2(bodyY(p) - y, p.x - x);
+      if (e.boss) for (let k = -2; k <= 2; k++) shootFireball(e, x, y, ang + k * 0.22, { speed: 150, dmg: 1 });
+      else shootFireball(e, x, y, ang, { speed: 140, dmg: 1 });
+    }, 0);
+    e.cd = e.boss ? 1.6 : rand(1.8, 2.8);
+    return true;
+  }
+  return false;
+}
+
+function updateEnemy(e, dt) {
+  e.flash = Math.max(0, e.flash - dt);
+  e.hurtLock = Math.max(0, e.hurtLock - dt);
+  e.cd -= dt; e.cd2 -= dt;
+  const p = G.player;
+  let mx = 0, my = 0;
+
+  if (!e.action && !e.dead && !e.spawning) {
+    const seen = p && !p.dead && !(p.stealth > 0);
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (seen) {
+      e.flip = dx < 0;
+      if (!(e.cd <= 0 && enemyAttack(e, p, d, dx, dy))) {
+        if (e.kind === 'swamp_spirit') { if (d > 36 * e.scale) { mx = dx / d; my = dy / d; } }
+        else {
+          const pref = e.boss ? 150 : 170;
+          if (d < pref - 40) { mx = -dx / d; my = -dy / d; }
+          else if (d > pref + 40) { mx = dx / d; my = dy / d; }
+          else { mx = -dy / d * e.strafe * 0.7; my = dx / d * e.strafe * 0.7; }
+          if (Math.random() < dt * 0.3) e.strafe *= -1;
+        }
+      }
+    } else {
+      // игрок невидим: бродим наугад
+      e.wanderT -= dt;
+      if (e.wanderT <= 0) {
+        e.wanderT = rand(0.8, 2);
+        const a = rand(0, Math.PI * 2), go = Math.random() < 0.6;
+        e.wx = go ? Math.cos(a) * 0.5 : 0; e.wy = go ? Math.sin(a) * 0.5 : 0;
+        if (go) e.flip = e.wx < 0;
+      }
+      mx = e.wx; my = e.wy;
+    }
+    // не слипаться друг с другом
+    for (const o of G.enemies) {
+      if (o === e || o.dead) continue;
+      const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy);
+      const min = 30 * Math.max(e.scale, o.scale);
+      if (od > 0 && od < min) { mx += ox / od * 0.8; my += oy / od * 0.8; }
+    }
+  }
+
+  const mul = e.action ? e.action.moveMul : 1;
+  e.moving = Math.hypot(mx, my) > 0.05 && mul > 0;
+  moveActor(e, (mx * e.speed * mul + e.kbx) * dt, (my * e.speed * mul + e.kby) * dt);
+  const damp = Math.exp(-10 * dt);
+  e.kbx *= damp; e.kby *= damp;
+
+  if (!e.action) play(e, variant(e, e.moving ? 'fly' : 'idle'));
+  tickAnim(e, dt);
+}
+
+// ---------- Снаряды, души, частицы ----------
+function updateProjectiles(dt) {
+  for (const b of G.projectiles) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.t += dt;
+    if (b.life <= 0) { b.dead = true; fadeFireball(b); }
+    if (Math.random() < 0.5) G.particles.push({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-25, 5), life: 0.3, max: 0.3, rgb: b.rgb, size: 2 });
+    if (!b.dead && solidPx(b.x, b.y + b.gy)) { b.dead = true; fadeFireball(b); burst(b.x, b.y, b.rgb, 6); }
+    if (b.dead) continue;
+    for (const t of b.team === 'player' ? G.enemies : [G.player]) {
+      if (alive(t) && dist(b.x, b.y, t.x, bodyY(t)) < b.r + bodyR(t)) {
+        hurt(t, b.dmg, b.x - b.vx, b.y - b.vy, null);
+        b.dead = true;
+        fadeFireball(b);
+        burst(b.x, b.y, b.rgb, 8);
+        break;
+      }
+    }
+  }
+  G.projectiles = G.projectiles.filter(b => !b.dead);
+  for (const fx of G.effects) fx.t += dt;
+  G.effects = G.effects.filter(fx => {
+    const a = fx.def.animations[fx.name];
+    return fx.t * 1000 < a.frames * a.frame_ms;
+  });
+}
+
+function updateSouls(dt) {
+  const p = G.player;
+  for (const s of G.souls) {
+    s.t += dt;
+    const tx = p.x, ty = p.y + 10, d = dist(s.x, s.y, tx, ty);
+    if (s.t > 0.6 && !p.dead) {
+      const pull = 500 + s.t * 300;
+      s.vx += (tx - s.x) / d * pull * dt;
+      s.vy += (ty - s.y) / d * pull * dt;
+    }
+    const damp = Math.exp(-4 * dt);
+    s.vx *= damp; s.vy *= damp;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.t > 0.6 && d < 14) {
+      s.taken = true;
+      G.soulsCount++;
+      burst(s.x, s.y, [143, 247, 255], 5);
+    }
+  }
+  G.souls = G.souls.filter(s => !s.taken);
+}
+
+function burst(x, y, rgb, n) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), sp = rand(30, 110);
+    G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), max: 0.5, rgb, size: randInt(1, 2) });
+  }
+}
+
+function addText(x, y, text, rgb) {
+  G.texts.push({ x: x + rand(-6, 6), y, text, rgb, life: 0.8 });
+}
+
+function updateFx(dt) {
+  for (const q of G.particles) {
+    q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+    q.vx *= Math.exp(-3 * dt); q.vy *= Math.exp(-3 * dt);
+  }
+  G.particles = G.particles.filter(q => q.life > 0);
+  for (const t of G.texts) { t.y -= 22 * dt; t.life -= dt; }
+  G.texts = G.texts.filter(t => t.life > 0);
+  for (const s of G.debugShapes) s.life -= dt;
+  G.debugShapes = G.debugShapes.filter(s => s.life > 0);
+}
+
+// ---------- Камера ----------
+function cameraTarget() {
+  const vw = VIEW_W / G.zoom, vh = VIEW_H / G.zoom, r = G.room, p = G.player;
+  let x = p.x - vw / 2, y = p.y + 10 - vh / 2;
+  x = r.pw > vw ? clamp(x, 0, r.pw - vw) : (r.pw - vw) / 2;
+  y = r.ph > vh ? clamp(y, 0, r.ph - vh) : (r.ph - vh) / 2;
+  return { x, y };
+}
+function snapCamera() { Object.assign(G.cam, cameraTarget()); }
+function updateCamera(dt) {
+  const t = cameraTarget(), k = 1 - Math.exp(-8 * dt);
+  G.cam.x += (t.x - G.cam.x) * k;
+  G.cam.y += (t.y - G.cam.y) * k;
+  G.shake = Math.max(0, G.shake - dt * 20);
+}
+
+// ---------- Главный цикл ----------
+function update(dt) {
+  G.time += dt;
+  G.messageT = Math.max(0, G.messageT - dt);
+
+  if (G.state === 'select') {
+    for (const c of G.cards) c.t += dt;
+  } else if (G.state === 'play' || G.state === 'over') {
+    updatePlayer(G.player, dt);
+    for (const e of G.enemies) updateEnemy(e, dt);
+    G.enemies = G.enemies.filter(e => !e.remove);
+    updateProjectiles(dt);
+    updateSouls(dt);
+    updateFx(dt);
+    if (G.state === 'play') {
+      updateWaves(dt);
+      const pt = G.portal;
+      pt.t += dt;
+      if (pt.active && !G.player.dead && dist(G.player.x, G.player.y + FOOT, pt.x, pt.y) < 22) nextRoom();
+    }
+    updateCamera(dt);
+  }
+
+  if (G.fadeDir !== 0) {
+    G.fade = clamp(G.fade + G.fadeDir * dt * 3, 0, 1);
+    if (G.fadeDir > 0 && G.fade >= 1) {
+      if (G.onFade) G.onFade();
+      G.onFade = null;
+      G.fadeDir = -1;
+    } else if (G.fadeDir < 0 && G.fade <= 0) G.fadeDir = 0;
+  }
+}
+
+// ---------- Отрисовка мира ----------
+function drawSprite(c, r, x, y, flip, s, alpha, flash, rot = 0) {
+  let img = r.img, sx = r.sx, sy = r.sy;
+  if (flash) { // белая вспышка при получении урона
+    tctx.globalCompositeOperation = 'source-over';
+    tctx.clearRect(0, 0, tmp.width, tmp.height);
+    tctx.drawImage(r.img, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh);
+    tctx.globalCompositeOperation = 'source-atop';
+    tctx.fillStyle = 'rgba(255,255,255,0.85)';
+    tctx.fillRect(0, 0, r.sw, r.sh);
+    tctx.globalCompositeOperation = 'source-over';
+    img = tmp; sx = 0; sy = 0;
+  }
+  c.save();
+  c.globalAlpha = alpha;
+  c.translate(Math.round(x), Math.round(y));
+  if (rot) c.rotate(rot);
+  c.scale(flip ? -s : s, s);
+  c.drawImage(img, sx, sy, r.sw, r.sh, -r.px, -r.py, r.sw, r.sh);
+  c.restore();
+}
+
+// Анимации «парение анфас/в профиль/со спины/влево» уже нарисованы под своё направление: их не отражаем.
+const noFlip = name => /idle_(front|side|back|left)$/.test(name);
+
+function drawActor(c, a) {
+  const f = frameOf(a);
+  const r = frameRect(a.def, a.anim.name, f);
+  let alpha = 1;
+  if (a.anim.name === 'stealth_outline') alpha = 0.9;
+  if (a === G.player && a.invuln > 0 && !a.dead && Math.floor(G.time * 14) % 2) alpha *= 0.45;
+  drawSprite(c, r, a.x, a.y, noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0);
+}
+
+function drawShadow(c, a) {
+  if (a.stealth > 0 || a.anim.name === 'vanish' || a.anim.name === 'reveal') return;
+  const info = animInfo(a);
+  let k = 1;
+  if (a.anim.name === 'spawn') k = clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
+  if (a.anim.name === 'death') k = 1 - clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
+  const s = a.scale, x = Math.round(a.x), y = Math.round(a.y + GROUND * s);
+  c.fillStyle = `rgba(0,0,0,${0.4 * k})`;
+  c.beginPath(); c.ellipse(x, y, 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
+  if (a.dead) return;
+  c.strokeStyle = a.team === 'player' ? `rgba(143,247,255,${0.9 * k})` : `rgba(255,90,90,${0.45 * k})`;
+  if (a.spawning) c.strokeStyle = `rgba(255,90,90,${0.4 + 0.4 * Math.sin(G.time * 12)})`;
+  c.lineWidth = 1;
+  c.beginPath(); c.ellipse(x, y, 16 * s, 5 * s, 0, 0, Math.PI * 2); c.stroke();
+}
+
+function drawPortal(c, p) {
+  if (!p.active) return;
+  const x = p.x, y = p.y, t = p.t;
+  const g = c.createRadialGradient(x, y, 0, x, y, 34);
+  g.addColorStop(0, 'rgba(143,247,255,0.35)');
+  g.addColorStop(1, 'rgba(143,247,255,0)');
+  c.fillStyle = g;
+  c.fillRect(x - 34, y - 34, 68, 68);
+  for (let i = 0; i < 3; i++) {
+    c.strokeStyle = `rgba(143,247,255,${0.85 - i * 0.22})`;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, y, 22 - i * 6 + Math.sin(t * 3 + i) * 2, 8 - i * 2, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+  if (Math.random() < 0.3) {
+    G.particles.push({ x: x + rand(-18, 18), y, vx: 0, vy: rand(-40, -20), life: 0.8, max: 0.8, rgb: [143, 247, 255], size: 1 });
+  }
+}
+
+function drawProjectile(c, b) {
+  c.fillStyle = 'rgba(0,0,0,0.3)';
+  c.beginPath(); c.ellipse(b.x, b.y + b.gy, b.r, b.r * 0.35, 0, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 3);
+  g.addColorStop(0, rgba(b.rgb, 0.45));
+  g.addColorStop(1, rgba(b.rgb, 0));
+  c.fillStyle = g;
+  c.beginPath(); c.arc(b.x, b.y, b.r * 3, 0, Math.PI * 2); c.fill();
+  // спрайт шара из extra.json: поворачиваем по направлению полёта (шагами по 22,5°, чтобы пиксели не дрожали)
+  const name = (b.blue ? 'blue_' : '') + 'fireball_fly';
+  const info = b.def && b.def.animations[name];
+  if (info) {
+    const f = Math.floor(b.t * 1000 / info.frame_ms) % info.frames;
+    drawSprite(c, frameRect(b.def, name, f), b.x, b.y, false, b.scale, 1, false, snapAngle(b.ang));
+    return;
+  }
+  c.fillStyle = rgba(b.rgb, 1);
+  c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff6e0';
+  c.beginPath(); c.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2); c.fill();
+}
+
+const snapAngle = a => Math.round(a / (Math.PI / 8)) * (Math.PI / 8);
+
+function drawEffect(c, fx) {
+  const a = fx.def.animations[fx.name];
+  const f = Math.min(Math.floor(fx.t * 1000 / a.frame_ms), a.frames - 1);
+  drawSprite(c, frameRect(fx.def, fx.name, f), fx.x, fx.y, false, fx.scale, 1, false, snapAngle(fx.ang));
+}
+
+function drawSoul(c, s) {
+  const bob = Math.sin(G.time * 6 + s.ph) * 2;
+  const x = Math.round(s.x), y = Math.round(s.y + bob);
+  const g = c.createRadialGradient(x, y, 0, x, y, 10);
+  g.addColorStop(0, 'rgba(143,247,255,0.6)');
+  g.addColorStop(1, 'rgba(143,247,255,0)');
+  c.fillStyle = g;
+  c.fillRect(x - 10, y - 10, 20, 20);
+  c.fillStyle = '#8ff7ff';
+  c.fillRect(x - 2, y - 2, 4, 4);
+  c.fillRect(x - 1, y - 5 + (Math.floor(G.time * 10) % 2), 2, 3);
+  c.fillStyle = '#ffffff';
+  c.fillRect(x - 1, y - 1, 2, 2);
+}
+
+function drawWorld(c) {
+  c.imageSmoothingEnabled = false;
+  c.drawImage(G.room.canvas, 0, 0);
+  drawPortal(c, G.portal);
+
+  const actors = [G.player, ...G.enemies];
+  for (const a of actors) drawShadow(c, a);
+
+  const list = [];
+  for (const a of actors) list.push({ y: a.y + GROUND * a.scale, draw: () => drawActor(c, a) });
+  for (const b of G.projectiles) list.push({ y: b.y + b.gy, draw: () => drawProjectile(c, b) });
+  for (const fx of G.effects) list.push({ y: fx.y + fx.gy, draw: () => drawEffect(c, fx) });
+  for (const s of G.souls) list.push({ y: s.y + 10, draw: () => drawSoul(c, s) });
+  list.sort((a, b) => a.y - b.y);
+  for (const d of list) d.draw();
+
+  for (const q of G.particles) {
+    c.fillStyle = rgba(q.rgb, clamp(q.life / q.max, 0, 1));
+    c.fillRect(Math.round(q.x), Math.round(q.y), q.size, q.size);
+  }
+
+  // метка над игроком: враги используют те же спрайты, без неё своего не найти
+  const p = G.player;
+  if (!p.dead && !p.spawning) {
+    const mx = Math.round(p.x), my = Math.round(p.y - (p.blue ? 58 : 40) + Math.sin(G.time * 4) * 1.5);
+    c.fillStyle = p.stealth > 0 ? 'rgba(143,247,255,0.5)' : '#8ff7ff';
+    for (let i = 0; i < 4; i++) c.fillRect(mx - 3 + i, my + i, 7 - i * 2, 1);
+  }
+
+  // полоски здоровья врагов
+  for (const e of G.enemies) {
+    if (e.dead || e.boss || e.hp >= e.maxHp) continue;
+    const x = Math.round(e.x - 13), y = Math.round(e.y - 36 * e.scale);
+    c.fillStyle = '#1a0d12'; c.fillRect(x - 1, y - 1, 28, 5);
+    c.fillStyle = '#e0455a'; c.fillRect(x, y, Math.ceil(26 * e.hp / e.maxHp), 3);
+  }
+
+  if (G.debug) drawDebugWorld(c, actors);
+}
+
+function drawDebugWorld(c, actors) {
+  c.lineWidth = 1;
+  for (const a of actors) {
+    const r = frameRect(a.def, a.anim.name, frameOf(a)), s = a.scale;
+    const flip = noFlip(a.anim.name) ? false : a.flip;
+    const left = flip ? a.x - (r.sw - r.px) * s : a.x - r.px * s;
+    c.strokeStyle = 'rgba(255,0,255,0.6)';
+    c.strokeRect(Math.round(left) + 0.5, Math.round(a.y - r.py * s) + 0.5, r.sw * s, r.sh * s);
+    c.strokeStyle = 'rgba(0,255,255,0.8)';
+    c.beginPath(); c.arc(a.x, bodyY(a), bodyR(a), 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(0,255,0,0.8)';
+    c.beginPath(); c.arc(a.x, a.y + FOOT * s, 10 * s, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#ff0';
+    c.fillRect(Math.round(a.x) - 2, Math.round(a.y), 5, 1);
+    c.fillRect(Math.round(a.x), Math.round(a.y) - 2, 1, 5);
+  }
+  c.strokeStyle = 'rgba(255,220,0,0.9)';
+  for (const d of G.debugShapes) {
+    if (d.type === 'circle') { c.beginPath(); c.arc(d.x, d.y, d.r, 0, Math.PI * 2); c.stroke(); }
+    else c.strokeRect(d.x, d.y, d.w, d.h);
+  }
+}
+
+// ---------- Интерфейс ----------
+function text(c, str, x, y, { size = 10, color = '#e6e1f5', align = 'left', bold = false, outline = true } = {}) {
+  c.font = `${bold ? 'bold ' : ''}${size}px "Segoe UI", system-ui, sans-serif`;
+  c.textAlign = align;
+  c.textBaseline = 'middle';
+  if (outline) { c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,12,0.9)'; c.strokeText(str, x, y); }
+  c.fillStyle = color;
+  c.fillText(str, x, y);
+}
+
+function panel(c, x, y, w, h, border = '#3b3552') {
+  c.fillStyle = 'rgba(14,11,22,0.82)';
+  c.fillRect(x, y, w, h);
+  c.strokeStyle = border;
+  c.lineWidth = 1;
+  c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+
+function toScreen(x, y) { return { x: (x - G.cam.x) * G.zoom, y: (y - G.cam.y) * G.zoom }; }
+
+function drawHUD(c) {
+  const p = G.player, hero = HEROES[p.kind];
+
+  for (const t of G.texts) {
+    const s = toScreen(t.x, t.y);
+    text(c, t.text, s.x, s.y, { size: 10, bold: true, align: 'center', color: rgba(t.rgb, clamp(t.life / 0.4, 0, 1)) });
+  }
+
+  // здоровье, души, комната
+  panel(c, 8, 8, 160, 44);
+  c.fillStyle = '#3a1520'; c.fillRect(14, 14, 120, 9);
+  c.fillStyle = '#e0455a'; c.fillRect(14, 14, Math.ceil(120 * Math.max(0, p.hp) / p.maxHp), 9);
+  c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(14, 14, Math.ceil(120 * Math.max(0, p.hp) / p.maxHp), 2);
+  text(c, `${fmt(Math.max(0, p.hp))}/${p.maxHp}`, 140, 19, { size: 9 });
+  c.fillStyle = '#8ff7ff'; c.fillRect(15, 34, 5, 5); c.fillStyle = '#fff'; c.fillRect(16, 35, 2, 2);
+  text(c, `Души: ${G.soulsCount}`, 26, 37, { size: 10, color: '#8ff7ff' });
+  text(c, `Комната ${G.roomNo}`, 162, 37, { size: 10, align: 'right', color: '#a59fc0' });
+
+  // умения
+  const slots = ['primary', 'secondary', 'special', 'super'];
+  const sw = 86, gap = 6, x0 = Math.round(VIEW_W / 2 - (slots.length * sw + (slots.length - 1) * gap) / 2), y0 = VIEW_H - 40;
+  slots.forEach((slot, i) => {
+    const sk = hero.skills[slot], x = x0 + i * (sw + gap);
+    const left = p.cds[slot], ready = left <= 0;
+    panel(c, x, y0, sw, 32, ready ? '#5a8f9a' : '#3b3552');
+    if (!ready && sk.cd > 0) {
+      c.fillStyle = 'rgba(0,0,0,0.55)';
+      c.fillRect(x + 1, y0 + 1, (sw - 2) * (left / sk.cd), 30);
+    }
+    text(c, sk.key, x + 5, y0 + 9, { size: 8, color: '#a59fc0', outline: false });
+    text(c, sk.name, x + 5, y0 + 22, { size: 10, color: ready ? '#e6e1f5' : '#7d7796', outline: false });
+    if (!ready && sk.cd >= 1) text(c, left.toFixed(1), x + sw - 5, y0 + 9, { size: 8, align: 'right', color: '#a59fc0', outline: false });
+  });
+  // таймер суперспособности
+  const superT = p.blue ? { v: p.blueT / 6, rgb: [110, 180, 255], label: 'Синее пламя ×1,5' }
+    : p.stealth > 0 ? { v: p.stealth / 5, rgb: [143, 247, 255], label: 'Невидим' } : null;
+  if (superT) {
+    const w = 180, x = VIEW_W / 2 - w / 2, y = y0 - 14;
+    c.fillStyle = 'rgba(14,11,22,0.8)'; c.fillRect(x, y, w, 6);
+    c.fillStyle = rgba(superT.rgb, 1); c.fillRect(x, y, w * clamp(superT.v, 0, 1), 6);
+    text(c, superT.label, VIEW_W / 2, y - 7, { size: 9, align: 'center', color: rgba(superT.rgb, 1) });
+  }
+  if (p.ambush) text(c, 'Следующий удар ×2', VIEW_W / 2, y0 - 30, { size: 9, align: 'center', color: '#8ff7ff' });
+
+  // босс
+  const boss = G.enemies.find(e => e.boss && !e.dead);
+  if (boss) {
+    const w = 260, x = VIEW_W / 2 - w / 2;
+    text(c, 'Синий жнец', VIEW_W / 2, 14, { size: 10, align: 'center', bold: true, color: '#9cc8ff' });
+    c.fillStyle = '#10162a'; c.fillRect(x, 22, w, 7);
+    c.fillStyle = '#4f8dff'; c.fillRect(x, 22, Math.ceil(w * boss.hp / boss.maxHp), 7);
+  }
+
+  if (G.messageT > 0 && G.message) {
+    text(c, G.message, VIEW_W / 2, 62, { size: 14, bold: true, align: 'center', color: `rgba(230,225,245,${clamp(G.messageT, 0, 1)})` });
+  }
+
+  text(c, 'F1 отладка · F2 замедление · Z зум · Esc пауза', VIEW_W - 8, 14, { size: 8, align: 'right', color: '#6d6788' });
+  if (G.demo) text(c, 'ДЕМО: автопилот', VIEW_W - 8, 26, { size: 8, align: 'right', color: '#8ff7ff' });
+  if (G.slow) text(c, 'Замедление ×0,25', VIEW_W - 8, 38, { size: 8, align: 'right', color: '#ffcf6b' });
+
+  if (G.debug) {
+    for (const a of [p, ...G.enemies]) {
+      const s = toScreen(a.x, a.y + GROUND * a.scale + 8);
+      text(c, `${a.anim.name} ${frameOf(a)}/${animInfo(a).frames - 1}`, s.x, s.y, { size: 8, align: 'center', color: '#ffe066' });
+    }
+  }
+}
+
+function drawCrosshair(c) {
+  if (G.demo) return;
+  const x = Math.round(mouse.sx), y = Math.round(mouse.sy);
+  c.fillStyle = '#8ff7ff';
+  c.fillRect(x - 6, y, 4, 1); c.fillRect(x + 3, y, 4, 1);
+  c.fillRect(x, y - 6, 1, 4); c.fillRect(x, y + 3, 1, 4);
+  c.fillRect(x, y, 1, 1);
+}
+
+function cardRect(i) { return { x: 20 + i * 320, y: 56, w: 280, h: 270 }; }
+
+function drawSelect(c) {
+  const g = c.createLinearGradient(0, 0, 0, VIEW_H);
+  g.addColorStop(0, '#120f1d'); g.addColorStop(1, '#07060b');
+  c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H);
+  text(c, 'SOUL HUNTING', VIEW_W / 2, 22, { size: 20, bold: true, align: 'center', color: '#8ff7ff' });
+  text(c, 'Выбери духа', VIEW_W / 2, 42, { size: 10, align: 'center', color: '#a59fc0' });
+
+  G.cards.forEach((card, i) => {
+    const r = cardRect(i), hero = HEROES[card.kind], def = SPR[card.kind];
+    const hover = mouse.sx >= r.x && mouse.sx <= r.x + r.w && mouse.sy >= r.y && mouse.sy <= r.y + r.h;
+    panel(c, r.x, r.y, r.w, r.h, hover ? '#8ff7ff' : '#3b3552');
+
+    // витрина: по очереди проигрываем все анимации персонажа
+    const durOf = a => (a.loop ? 1.6 : (a.frames * a.frame_ms) / 1000 + 0.4);
+    let name = card.list[card.idx], info = def.animations[name];
+    while (card.t > durOf(info)) {
+      card.t -= durOf(info);
+      card.idx = (card.idx + 1) % card.list.length;
+      name = card.list[card.idx]; info = def.animations[name];
+    }
+    const f = info.loop ? Math.floor(card.t * 1000 / info.frame_ms) % info.frames
+      : Math.min(Math.floor(card.t * 1000 / info.frame_ms), info.frames - 1);
+    const fr = frameRect(def, name, f);
+    // обычные кадры ×2, широкие (меч-бумеранг, волна) ×1, чтобы влезли в карточку
+    const wide = !!info.wideImg, s = wide ? 1 : 2;
+    const px = r.x + (wide ? 70 : 140), py = r.y + (wide ? 75 : 64);
+    c.save();
+    c.beginPath(); c.rect(r.x + 1, r.y + 1, r.w - 2, 168); c.clip();
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    c.beginPath(); c.ellipse(px, py + GROUND * s, 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
+    drawSprite(c, fr, px, py, false, s, 1, false);
+    c.restore();
+    text(c, `${name}  ·  кадр ${f}/${info.frames - 1}${wide ? '  ·  ×1' : '  ·  ×2'}`, r.x + r.w / 2, r.y + 176, { size: 8, align: 'center', color: '#6d6788', outline: false });
+
+    text(c, `${i + 1}. ${hero.title}`, r.x + 14, r.y + 194, { size: 13, bold: true, color: hover ? '#8ff7ff' : '#e6e1f5', outline: false });
+    let y = r.y + 214;
+    for (const sk of Object.values(hero.skills)) {
+      text(c, sk.key, r.x + 14, y, { size: 9, color: '#a59fc0', outline: false });
+      text(c, sk.name, r.x + 70, y, { size: 9, outline: false });
+      y += 13;
+    }
+  });
+  text(c, 'Нажми 1 или 2 либо кликни по карточке · WASD ходить, мышь целиться', VIEW_W / 2, VIEW_H - 14, { size: 9, align: 'center', color: '#6d6788' });
+}
+
+function drawUI(c) {
+  if (G.state === 'loading') {
+    c.fillStyle = '#07060b'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    text(c, G.error ? G.error : 'Загрузка спрайтов…', VIEW_W / 2, VIEW_H / 2, { size: 11, align: 'center', color: G.error ? '#ff8080' : '#a59fc0' });
+    if (G.error) text(c, 'Проверь, что папка art/sprites лежит рядом с web-prototype.', VIEW_W / 2, VIEW_H / 2 + 18, { size: 9, align: 'center', color: '#6d6788' });
+    return;
+  }
+  if (G.state === 'select') drawSelect(c);
+  else {
+    drawHUD(c);
+    if (G.state === 'paused') {
+      c.fillStyle = 'rgba(5,4,8,0.6)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+      text(c, 'Пауза', VIEW_W / 2, VIEW_H / 2 - 10, { size: 18, bold: true, align: 'center' });
+      text(c, 'Esc: продолжить · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 14, { size: 10, align: 'center', color: '#a59fc0' });
+    }
+    if (G.state === 'over') {
+      c.fillStyle = 'rgba(5,4,8,0.65)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+      text(c, 'Тьма забрала тебя', VIEW_W / 2, VIEW_H / 2 - 24, { size: 18, bold: true, align: 'center', color: '#ff8080' });
+      text(c, `Души: ${G.soulsCount} · Дошёл до комнаты ${G.roomNo}`, VIEW_W / 2, VIEW_H / 2 + 2, { size: 11, align: 'center' });
+      text(c, 'Enter: ещё раз · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 24, { size: 10, align: 'center', color: '#a59fc0' });
+    }
+  }
+  drawCrosshair(c);
+  if (G.fade > 0) { c.fillStyle = `rgba(0,0,0,${G.fade})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
+  if (G.error && G.state !== 'loading') text(c, 'Ошибка: ' + G.error, 8, VIEW_H - 54, { size: 9, color: '#ff8080' });
+}
+
+function render() {
+  wctx.setTransform(1, 0, 0, 1, 0, 0);
+  wctx.fillStyle = '#07060b';
+  wctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (G.room && (G.state === 'play' || G.state === 'paused' || G.state === 'over')) {
+    const z = G.zoom;
+    const shx = G.shake > 0 ? rand(-G.shake, G.shake) : 0, shy = G.shake > 0 ? rand(-G.shake, G.shake) : 0;
+    wctx.setTransform(z, 0, 0, z, Math.round(-G.cam.x * z + shx), Math.round(-G.cam.y * z + shy));
+    drawWorld(wctx);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(world, 0, 0, canvas.width, canvas.height);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  drawUI(ctx);
+}
+
+// ---------- Управление экранами ----------
+function toSelect() {
+  G.state = 'select';
+  G.cards = HERO_KINDS.map(kind => ({
+    kind, idx: 0, t: 0,
+    list: HEROES[kind].showcase.filter(n => SPR[kind].animations[n]),
+  }));
+}
+
+function onKey(code) {
+  if (G.state === 'select') {
+    const i = { Digit1: 0, Digit2: 1, Numpad1: 0, Numpad2: 1 }[code];
+    if (i !== undefined && HERO_KINDS[i]) startGame(HERO_KINDS[i]);
+    return;
+  }
+  if (code === 'F1') G.debug = !G.debug;
+  if (code === 'F2') G.slow = !G.slow;
+  if (code === 'KeyZ') { G.zoom = G.zoom === 1 ? 2 : 1; if (G.room) snapCamera(); }
+  if (G.state === 'play' && code === 'Escape') G.state = 'paused';
+  else if (G.state === 'paused' && code === 'Escape') G.state = 'play';
+  if ((G.state === 'paused' || G.state === 'over') && code === 'Tab') toSelect();
+  if (G.state === 'over' && code === 'Enter') startGame(G.hero);
+}
+
+function onClick() {
+  if (G.state !== 'select') return;
+  G.cards.forEach((card, i) => {
+    const r = cardRect(i);
+    if (mouse.sx >= r.x && mouse.sx <= r.x + r.w && mouse.sy >= r.y && mouse.sy <= r.y + r.h) startGame(card.kind);
+  });
+}
+
+addEventListener('error', e => { G.error = e.message; });
+
+let last = performance.now();
+function frame(t) {
+  let dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+  if (G.slow) dt *= 0.25;
+  if (G.state !== 'paused') update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+loadAll()
+  .then(() => {
+    if (!window.MAPS && !window.MAPS_MISSING) G.error = 'maps.js не читается, в тексте ошибка. Комнаты строятся случайно';
+    toSelect();
+    const hero = params.get('hero');
+    if (hero && HEROES[hero] && SPR[hero]) startGame(hero);
+    // ?skip=N: перемотать игру на N секунд вперёд (для проверки и скриншотов)
+    const skip = parseFloat(params.get('skip')) || 0;
+    for (let i = 0; i < skip * 60; i++) update(1 / 60);
+  })
+  .catch(err => { G.error = err.message; console.error(err); });
+requestAnimationFrame(frame);

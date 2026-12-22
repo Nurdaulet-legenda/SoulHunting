@@ -1,0 +1,97 @@
+{
+  "note": "Создано art/source/split-fireball.js из sheet.png. Не редактировать вручную.",
+  "animations": {
+    "fireball_cast": {
+      "image": "fireball_cast.png",
+      "row": 0,
+      "frames": 8,
+      "loop": false,
+      "frame_ms": 90,
+      "events": {
+        "release": 5
+      },
+      "release_offset": [
+        50,
+        -1
+      ]
+    },
+    "fireball_fly": {
+      "image": "fireball_projectile.png",
+      "frame_size": [
+        40,
+        24
+      ],
+      "pivot": [
+        30,
+        12
+      ],
+      "row": 0,
+      "col": 0,
+      "frames": 2,
+      "loop": true,
+      "frame_ms": 80
+    },
+    "fireball_fade": {
+      "image": "fireball_projectile.png",
+      "frame_size": [
+        40,
+        24
+      ],
+      "pivot": [
+        30,
+        12
+      ],
+      "row": 0,
+      "col": 2,
+      "frames": 2,
+      "loop": false,
+      "frame_ms": 70
+    },
+    "blue_fireball_cast": {
+      "image": "fireball_cast.png",
+      "row": 1,
+      "frames": 8,
+      "loop": false,
+      "frame_ms": 90,
+      "events": {
+        "release": 5
+      },
+      "release_offset": [
+        50,
+        -1
+      ]
+    },
+    "blue_fireball_fly": {
+      "image": "fireball_projectile.png",
+      "frame_size": [
+        40,
+        24
+      ],
+      "pivot": [
+        30,
+        12
+      ],
+      "row": 1,
+      "col": 0,
+      "frames": 2,
+      "loop": true,
+      "frame_ms": 80
+    },
+    "blue_fireball_fade": {
+      "image": "fireball_projectile.png",
+      "frame_size": [
+        40,
+        24
+      ],
+      "pivot": [
+        30,
+        12
+      ],
+      "row": 1,
+      "col": 2,
+      "frames": 2,
+      "loop": false,
+      "frame_ms": 70
+    }
+  }
+}
