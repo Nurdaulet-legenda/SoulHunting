@@ -32,7 +32,7 @@ function pullIntoGate(dt){
   p.y=a.y+(gate.y-13-a.y)*k-Math.sin(k*Math.PI)*21;
   p.scale=1-k; tickAnim(p,dt);
   if(k===1&&!G.fadeDir)transition(()=>{
-    G.run={...a.plan,end:a.plan.route?3:5,kills:0,types:{},fragments:[],visited:[],cleared:[]};
+    G.run={...a.plan,end:a.plan.route?3:5,rooms:{},kills:0,types:{},fragments:[],visited:[],cleared:[]};
     startGame(profile.hero);
   });
 }

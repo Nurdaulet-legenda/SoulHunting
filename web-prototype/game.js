@@ -144,6 +144,7 @@ async function loadAll() {
   if (!HERO_KINDS.length) throw new Error('Нет данных спрайтов. Запусти: node web-prototype/build-sprites.js');
   const cache = {};
   const load = src => (cache[src] ||= loadImage(src));
+  G.swamp = await load('../art/scenes/swamp.png');
   G.hall = await load('../art/scenes/hall.png');
   G.night = await load('../art/scenes/night.png');
   G.tilesImg = await load(TM.TS.image);
@@ -261,7 +262,8 @@ function makeRoom(n, boss) {
   room.open = TM.reachable(room); // клетки, куда может дойти игрок: тут появляются враги
   room.canvas = document.createElement('canvas');
   room.canvas.width = room.pw; room.canvas.height = room.ph;
-  TM.render(room.canvas.getContext('2d'), G.tilesImg, room);
+  if(G.run)swampFloor(room);
+  else TM.render(room.canvas.getContext('2d'), G.tilesImg, room);
   return room;
 }
 
@@ -304,7 +306,7 @@ function startRoom(n) {
   const boss = n % 5 === 0;
   G.roomNo = n;
   G.bestRoom = Math.max(G.bestRoom, n);
-  G.room = makeRoom(n, boss);
+  G.room = G.run?.rooms[n] || makeRoom(n, boss);
   G.enemies = []; G.projectiles = []; G.effects = []; G.souls = []; G.particles = []; G.texts = [];
   const p = G.player, start = cellCenter(G.room.player);
   p.x = start.x;
@@ -313,7 +315,8 @@ function startRoom(n) {
   G.waves = boss ? bossWaves(n) : buildWaves(n);
   G.waveTimer = 1.2;
   snapCamera();
-  showMessage(boss ? `Комната ${n}: логово босса` : `Комната ${n}`);
+  if(G.run)initSwamp(n);
+  else showMessage(boss ? `Комната ${n}: логово босса` : `Комната ${n}`);
 }
 
 function enemyOpts(kind, n) {
@@ -366,7 +369,8 @@ function updateWaves(dt) {
     G.portal.active = true;
     const p = G.player;
     p.hp = Math.min(p.maxHp, p.hp + 2);
-    showMessage('Комната очищена: входи в портал');
+    if(G.run)clearSwamp();
+    else showMessage('Комната очищена: входи в портал');
   }
 }
 
@@ -768,7 +772,7 @@ function updateSouls(dt) {
   for (const s of G.souls) {
     s.t += dt;
     const tx = p.x, ty = p.y + 10, d = dist(s.x, s.y, tx, ty);
-    if (s.t > 0.6 && !p.dead) {
+    if (s.t > 0.6 && !p.dead && d>0) {
       const pull = 500 + s.t * 300;
       s.vx += (tx - s.x) / d * pull * dt;
       s.vy += (ty - s.y) / d * pull * dt;
@@ -844,7 +848,8 @@ function update(dt) {
       updateWaves(dt);
       const pt = G.portal;
       pt.t += dt;
-      if (pt.active && !G.player.dead && dist(G.player.x, G.player.y + FOOT, pt.x, pt.y) < 22) nextRoom();
+      if(G.run)swampTick(dt);
+      else if (pt.active && !G.player.dead && dist(G.player.x, G.player.y + FOOT, pt.x, pt.y) < 22) nextRoom();
     }
     updateCamera(dt);
   }
@@ -977,6 +982,7 @@ function drawSoul(c, s) {
 function drawWorld(c) {
   c.imageSmoothingEnabled = false;
   c.drawImage(G.room.canvas, 0, 0);
+  if(G.run)swampDetails(c);
   drawPortal(c, G.portal);
 
   const actors = [G.player, ...G.enemies];
@@ -1105,7 +1111,7 @@ function drawHUD(c) {
   const boss = G.enemies.find(e => e.boss && !e.dead);
   if (boss) {
     const w = 260, x = VIEW_W / 2 - w / 2;
-    text(c, 'Синий жнец', VIEW_W / 2, 14, { size: 10, align: 'center', bold: true, color: '#9cc8ff' });
+    text(c, G.run?bossName():'Синий жнец', VIEW_W / 2, 14, { size: 10, align: 'center', bold: true, color: '#9cc8ff' });
     c.fillStyle = '#10162a'; c.fillRect(x, 22, w, 7);
     c.fillStyle = '#4f8dff'; c.fillRect(x, 22, Math.ceil(w * boss.hp / boss.maxHp), 7);
   }
@@ -1114,7 +1120,8 @@ function drawHUD(c) {
     text(c, G.message, VIEW_W / 2, 62, { size: 14, bold: true, align: 'center', color: `rgba(230,225,245,${clamp(G.messageT, 0, 1)})` });
   }
 
-  text(c, 'F1 отладка · F2 замедление · Z зум · Esc пауза', VIEW_W - 8, 14, { size: 8, align: 'right', color: '#6d6788' });
+  if(G.run)swampHud(c);
+  else text(c, 'F1 отладка · F2 замедление · Z зум · Esc пауза', VIEW_W - 8, 14, { size: 8, align: 'right', color: '#6d6788' });
   if (G.demo) text(c, 'ДЕМО: автопилот', VIEW_W - 8, 26, { size: 8, align: 'right', color: '#8ff7ff' });
   if (G.slow) text(c, 'Замедление ×0,25', VIEW_W - 8, 38, { size: 8, align: 'right', color: '#ffcf6b' });
 
@@ -1255,6 +1262,10 @@ function onKey(code) {
   if (code === 'F1') G.debug = !G.debug;
   if (code === 'F2') G.slow = !G.slow;
   if (code === 'KeyZ') { G.zoom = G.zoom === 1 ? 2 : 1; if (G.room) snapCamera(); }
+  if(G.run&&G.state==='play'&&alive(G.player)){
+    if(code==='KeyM')swampMap();
+    if(code==='KeyF')crossings();
+  }
   if(G.run && G.state==='play'&&code==='Escape'){if(!G.player.dead)pauseGame();return}
   if (G.state === 'play' && code === 'Escape') G.state = 'paused';
   else if (G.state === 'paused' && code === 'Escape') G.state = 'play';
