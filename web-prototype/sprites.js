@@ -1,5 +1,113 @@
 // Создано build-sprites.js из art/sprites/*/sheet.json. Не редактировать вручную.
 window.SPRITES = {
+  "bell_ringer": {
+    "base": "../art/sprites/bell_ringer/",
+    "sheet": "../art/sprites/bell_ringer/sheet.png",
+    "frame_size": [
+      144,
+      144
+    ],
+    "pivot": [
+      72,
+      72
+    ],
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 105,
+        "loop": true
+      },
+      "fly": {
+        "row": 1,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 70,
+        "loop": true
+      },
+      "toll": {
+        "row": 2,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 85,
+        "loop": false,
+        "events": {
+          "ring": [
+            8
+          ]
+        }
+      },
+      "swing": {
+        "row": 3,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 60,
+        "loop": false,
+        "events": {
+          "hit": 8
+        }
+      },
+      "crack": {
+        "row": 4,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 80,
+        "loop": false
+      },
+      "spawn": {
+        "row": 5,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 80,
+        "loop": false
+      },
+      "death": {
+        "row": 6,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 100,
+        "loop": false
+      },
+      "broken_idle": {
+        "row": 7,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 90,
+        "loop": true
+      },
+      "broken_fly": {
+        "row": 8,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 60,
+        "loop": true
+      },
+      "broken_toll": {
+        "row": 9,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 75,
+        "loop": false,
+        "events": {
+          "ring": [
+            8,
+            12
+          ]
+        }
+      },
+      "broken_swing": {
+        "row": 10,
+        "frames": 15,
+        "frames_per_row": 15,
+        "frame_ms": 54,
+        "loop": false,
+        "events": {
+          "hit": 8
+        }
+      }
+    }
+  },
   "fire_reaper": {
     "base": "../art/sprites/fire_reaper/",
     "sheet": "../art/sprites/fire_reaper/sheet.png",

@@ -3,12 +3,13 @@ const places=['','Причал без имени','Сад кувшинок','К�
 const bossName=()=>G.roomNo===3?'Звонарь утопших':'Ирден, король болота';
 function encounter(n){
   const mob=(kind,hp,speed,scale=1)=>({kind,opts:{team:'enemy',hp,speed,scale,boss:scale>1}});
+  const ringer={kind:'bell_ringer',opts:{team:'enemy',hp:36,speed:62,boss:true,body:22}};
   const guard=()=>mob('swamp_spirit',5+n,52+n*3);
   const ember=()=>mob('fire_reaper',4+n,48);
   switch(n){
     case 1:return [[guard(),ember(),guard()]];
     case 2:return [[guard(),ember(),pick([guard,ember])()],[ember(),guard()]];
-    case 3:return [[mob('swamp_spirit',28,82,1.4),ember()]];
+    case 3:return [[ringer,ember()]];
     case 4:return [[guard(),ember(),ember()],[guard(),guard(),ember()]];
     case 5:return [[mob('fire_reaper',55,51,1.65)]];
     default:return [];
@@ -48,7 +49,7 @@ function initSwamp(n){
   if(r.cleared.includes(n)){
     G.waves=[];G.portal.active=true;
   }else G.waves=encounter(n);
-  r.hazards=[];r.tide=n===1?5:3;
+  r.hazards=[];r.rings=[];r.tide=n===1?5:3;
   if(n===2&&!room.lily){
     const cells=room.open.filter(([x,y])=>x>1&&y>3&&x<room.w-2&&y<room.h-2);
     room.lily=cellCenter(cells.at(-1)||room.player);
@@ -59,7 +60,7 @@ function clearSwamp(){
   const r=G.run,n=G.roomNo;
   r.cleared.push(n);
   drainSouls();
-  r.hazards=[];G.projectiles=[];
+  r.hazards=[];r.rings=[];G.projectiles=[];
   if(n!==6)extract();
   if(n===3){profile.checkpoint=true;save()}
   if(n===6){
@@ -105,14 +106,19 @@ function swampTick(dt){
   const r=G.run,p=G.player;
   if(G.portal.active||p.dead||G.roomNo===6)return;
   r.tide-=dt;
+  ringTick(p.eclipse>0?dt*.4:dt);
+  if(p.dead)return;
   const boss=G.enemies.find(e=>e.boss&&alive(e));
   if(boss&&!boss.enraged&&boss.hp<=boss.maxHp*.5){
     boss.enraged=true;boss.speed*=1.36;
     if(boss.kind==='fire_reaper')boss.blue=true;
+    if(isBell(boss))breakBell(boss);
     showMessage(bossName()+'   ·   Последняя клятва');
   }
-  if(r.tide<=0&&!p.stealth&&!p.spawning){
-    r.tide=boss?.enraged?2.6:6;
+  // Круги не появляются, пока идёт звон: от двух угроз сразу не уйти.
+  const ringing=r.rings.length||boss&&isBell(boss)&&(tolling(boss)||boss.action?.name==='crack');
+  if(r.tide<=0&&!p.stealth&&!p.spawning&&!ringing){
+    r.tide=boss?.enraged?(isBell(boss)?4:2.6):6;
     for(const dx of boss?.enraged?[0,78,-78]:[0]){
       r.hazards.push({x:p.x+dx,y:p.y+FOOT,t:1.45});
     }
@@ -139,6 +145,7 @@ function swampDetails(c){
       c.beginPath();c.arc(q.x,q.y,radius,0,7);c.stroke();
     }
   }
+  drawRings(c);
   const l=G.room.lily;
   if(l){
     glow(c,l.x,l.y,22,'#c9ffbf',.65);
@@ -147,7 +154,8 @@ function swampDetails(c){
   for(const e of G.enemies){
     if(!alive(e))continue;
     if(e.boss){
-      glow(c,e.x,e.y-5,68,e.enraged?'#587fff':'#faab52',.27);
+      glow(c,e.x,e.y-5,68,e.enraged&&!isBell(e)?'#587fff':'#faab52',e.enraged?.36:.27);
+      if(isBell(e)){drawBell(c,e);continue}
       for(let j=-2;j<=2;j++)gem(c,e.x+j*7,e.y-37*e.scale-3*(j%2===0),j?6:10,gold);
     }
     if(e.action&&['slash','thrust','scythe','fireball_cast','flame_wave'].includes(e.action.name)&&frameOf(e)<5){

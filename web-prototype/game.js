@@ -178,7 +178,7 @@ function frameRect(def, name, i) {
 function makeActor(kind, x, y, o = {}) {
   return {
     kind, def: SPR[kind], x, y, team: o.team,
-    scale: o.scale || 1, hp: o.hp, maxHp: o.hp, speed: o.speed || 60,
+    scale: o.scale || 1, body: o.body || 15, hp: o.hp, maxHp: o.hp, speed: o.speed || 60,
     boss: !!o.boss, blue: !!o.blue,
     flip: false, moving: false,
     anim: { name: null, t: 0, last: -1 }, action: null,
@@ -188,7 +188,7 @@ function makeActor(kind, x, y, o = {}) {
   };
 }
 const bodyY = a => a.y - 4 * a.scale;
-const bodyR = a => 15 * a.scale;
+const bodyR = a => a.body * a.scale;
 const alive = a => a && !a.dead && !a.spawning && !a.remove;
 const targetsOf = a => (a.team === 'player' ? G.enemies : [G.player]);
 
@@ -205,7 +205,9 @@ function frameOf(a) {
 }
 const animDone = a => !animInfo(a).loop && a.anim.t >= animInfo(a).frames * animInfo(a).frame_ms;
 // Во время «синего пламени» берём blue_-версию анимации, если она есть.
-const variant = (a, n) => (a.blue && a.def.animations['blue_' + n] ? 'blue_' + n : n);
+// У расколотого Звонаря так же работают анимации broken_.
+const variant = (a, n) => (a.blue && a.def.animations['blue_' + n] ? 'blue_' + n
+  : a.enraged && a.def.animations['broken_' + n] ? 'broken_' + n : n);
 
 // Действие: анимация, которая проигрывается один раз и умеет реагировать на номер кадра.
 function startAction(a, name, opts = {}) {
@@ -657,6 +659,7 @@ function updatePlayer(p, dt) {
 // ---------- Враги ----------
 function enemyAttack(e, p, d, dx, dy) {
   const s = e.scale;
+  if (isBell(e)) return bellAttack(e, p, d, dx, dy);
   if (e.kind === 'swamp_spirit') {
     if (d < 60 * s) {
       startAction(e, 'slash', { moveMul: 0.2, onFrame: f => { if (f === 4) hitCircle(e, 34, -6, 36, 1); } });
@@ -715,11 +718,13 @@ function updateEnemy(e, dt) {
     if (seen) {
       e.flip = dx < 0;
       if (!(e.cd <= 0 && enemyAttack(e, p, d, dx, dy))) {
-        if (e.kind === 'swamp_spirit') { if (d > 36 * e.scale) { mx = dx / d; my = dy / d; } }
+        const chase = () => { [mx, my] = G.run ? pursue(e, p, dx / d, dy / d) : [dx / d, dy / d]; };
+        if (isBell(e)) { if (d > 46 || Math.abs(dy) > 20) chase(); }
+        else if (e.kind === 'swamp_spirit') { if (d > 36 * e.scale) chase(); }
         else {
           const pref = e.boss ? 150 : 170;
           if (d < pref - 40) { mx = -dx / d; my = -dy / d; }
-          else if (d > pref + 40) { mx = dx / d; my = dy / d; }
+          else if (d > pref + 40) chase();
           else { mx = -dy / d * e.strafe * 0.7; my = dx / d * e.strafe * 0.7; }
           if (Math.random() < dt * 0.3) e.strafe *= -1;
         }
@@ -1134,9 +1139,9 @@ function drawHUD(c) {
   const boss = G.enemies.find(e => e.boss && !e.dead);
   if (boss) {
     const w = 260, x = VIEW_W / 2 - w / 2;
-    text(c, G.run?bossName():'Синий жнец', VIEW_W / 2, 14, { size: 10, align: 'center', bold: true, color: '#9cc8ff' });
+    text(c, G.run?bossName():'Синий жнец', VIEW_W / 2, 14, { size: 10, align: 'center', bold: true, color: isBell(boss) ? '#ffd99a' : '#9cc8ff' });
     c.fillStyle = '#10162a'; c.fillRect(x, 22, w, 7);
-    c.fillStyle = '#4f8dff'; c.fillRect(x, 22, Math.ceil(w * boss.hp / boss.maxHp), 7);
+    c.fillStyle = isBell(boss) ? '#d29c4e' : '#4f8dff'; c.fillRect(x, 22, Math.ceil(w * boss.hp / boss.maxHp), 7);
   }
 
   if (G.messageT > 0 && G.message) {
