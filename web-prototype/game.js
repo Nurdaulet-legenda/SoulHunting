@@ -32,12 +32,11 @@ let S = 1; // во сколько раз логический экран 640×36
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   let s = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H) * dpr;
-  if (s >= 2) s = Math.floor(s); // целый масштаб: пиксели одинаковые
-  S = Math.max(0.5, s);
+  S = options.resolution ? options.resolution + 1 : Math.max(1,s);
   canvas.width = Math.round(VIEW_W * S);
   canvas.height = Math.round(VIEW_H * S);
-  canvas.style.width = canvas.width / dpr + 'px';
-  canvas.style.height = canvas.height / dpr + 'px';
+  canvas.style.width = VIEW_W * s / dpr + 'px';
+  canvas.style.height = VIEW_H * s / dpr + 'px';
 }
 addEventListener('resize', resize);
 resize();
@@ -62,18 +61,24 @@ const recently = (code, win = 0.3) => clock() - (pressedAt[code] ?? -9) < win;
 addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
-  keys.add(e.code);
-  pressedAt[e.code] = clock();
-  onKey(e.code);
+  if(G.fadeDir>0)return;
+  if(page){pageKey(e.code);return}
+  const code=actionCode(e.code);
+  keys.add(code);
+  pressedAt[code] = clock();
+  onKey(code);
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => keys.delete(actionCode(e.code)));
 addEventListener('blur', () => { keys.clear(); mouse.left = mouse.right = false; });
-canvas.addEventListener('mousemove', e => {
+function pointer(e) {
   const r = canvas.getBoundingClientRect();
   mouse.sx = (e.clientX - r.left) * VIEW_W / r.width;
   mouse.sy = (e.clientY - r.top) * VIEW_H / r.height;
-});
+}
+canvas.addEventListener('mousemove',e=>{pointer(e);hoverPage()});
 canvas.addEventListener('mousedown', e => {
+  pointer(e);
+  if(page){if(!e.button)hoverPage(true);return}
   if (e.button === 0) { mouse.left = true; pressedAt.Mouse0 = clock(); onClick(); }
   if (e.button === 2) { mouse.right = true; pressedAt.Mouse2 = clock(); }
 });
@@ -139,6 +144,7 @@ async function loadAll() {
   if (!HERO_KINDS.length) throw new Error('Нет данных спрайтов. Запусти: node web-prototype/build-sprites.js');
   const cache = {};
   const load = src => (cache[src] ||= loadImage(src));
+  G.night = await load('../art/scenes/night.png');
   G.tilesImg = await load(TM.TS.image);
   for (const def of Object.values(SPR)) {
     def.img = await load(def.sheet);
@@ -772,6 +778,7 @@ function updateSouls(dt) {
 }
 
 function burst(x, y, rgb, n) {
+  n=Math.min(300-G.particles.length, Math.round(n*options.particles/2));
   for (let i = 0; i < n; i++) {
     const a = rand(0, Math.PI * 2), sp = rand(30, 110);
     G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), max: 0.5, rgb, size: randInt(1, 2) });
@@ -1173,7 +1180,8 @@ function drawUI(c) {
     if (G.error) text(c, 'Проверь, что папка art/sprites лежит рядом с web-prototype.', VIEW_W / 2, VIEW_H / 2 + 18, { size: 9, align: 'center', color: '#6d6788' });
     return;
   }
-  if (G.state === 'select') drawSelect(c);
+  if (G.state === 'title') night(c);
+  else if (G.state === 'select') drawSelect(c);
   else {
     drawHUD(c);
     if (G.state === 'paused') {
@@ -1188,7 +1196,10 @@ function drawUI(c) {
       text(c, 'Enter: ещё раз · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 24, { size: 10, align: 'center', color: '#a59fc0' });
     }
   }
-  drawCrosshair(c);
+  canvas.style.cursor=page?'default':'none';
+  if(page)drawPage(c); else drawCrosshair(c);
+  if(options.fps) label(c,Math.round(fps)+' FPS',610,346,9);
+  if(saveWarning)label(c,saveWarning,320,350,10,gold);
   if (G.fade > 0) { c.fillStyle = `rgba(0,0,0,${G.fade})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
   if (G.error && G.state !== 'loading') text(c, 'Ошибка: ' + G.error, 8, VIEW_H - 54, { size: 9, color: '#ff8080' });
 }
@@ -1199,7 +1210,7 @@ function render() {
   wctx.fillRect(0, 0, VIEW_W, VIEW_H);
   if (G.room && (G.state === 'play' || G.state === 'paused' || G.state === 'over')) {
     const z = G.zoom;
-    const shx = G.shake > 0 ? rand(-G.shake, G.shake) : 0, shy = G.shake > 0 ? rand(-G.shake, G.shake) : 0;
+    const shx = options.shake && G.shake > 0 ? rand(-G.shake, G.shake) : 0, shy = options.shake && G.shake > 0 ? rand(-G.shake, G.shake) : 0;
     wctx.setTransform(z, 0, 0, z, Math.round(-G.cam.x * z + shx), Math.round(-G.cam.y * z + shy));
     drawWorld(wctx);
   }
@@ -1250,7 +1261,9 @@ function frame(t) {
   let dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   if (G.slow) dt *= 0.25;
-  if (G.state !== 'paused') update(dt);
+  if(dt>0)fps+=(1/dt-fps)*.06;
+  if(page)page.age+=dt;
+  if(!page||G.state==='title'||G.fadeDir)update(dt);
   render();
   requestAnimationFrame(frame);
 }
@@ -1258,7 +1271,7 @@ function frame(t) {
 loadAll()
   .then(() => {
     if (!window.MAPS && !window.MAPS_MISSING) G.error = 'maps.js не читается, в тексте ошибка. Комнаты строятся случайно';
-    toSelect();
+    if(params.has('room')||params.has('hero'))toSelect();else titleScreen();
     const hero = params.get('hero');
     if (hero && HEROES[hero] && SPR[hero]) startGame(hero);
     // ?skip=N: перемотать игру на N секунд вперёд (для проверки и скриншотов)

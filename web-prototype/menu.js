@@ -1,0 +1,136 @@
+'use strict';
+// The current page freezes its underlying scene. Rows are shared by mouse and keyboard.
+let page=null, capture=null, fps=0;
+function openPage(title,rows,back,notes=[],art=null) {
+  page={title,rows,back,notes,art,index:Math.max(0,rows.findIndex(r=>r[1])),age:0};
+  clearInput();
+}
+function clearInput(){
+  keys.clear(); mouse.left=mouse.right=false;
+  for(const k in pressedAt) delete pressedAt[k];
+}
+function closePage(){ page=null; capture=null; clearInput(); }
+function titleScreen(){
+  G.state='title'; G.run=null;
+  const begin=reset=>{
+    if(reset) {profile=fresh(); save();}
+    closePage(); transition(()=>toSelect());
+  };
+  openPage('',[
+    [tr('Продолжить','Continue'),profile?()=>begin(false):null],
+    [tr('Новая игра','New game'),()=>profile?
+      openPage(tr('Начать заново?','Start again?'),[
+        [tr('Отмена','Cancel'),titleScreen],[tr('Начать заново','Reset progress'),()=>begin(true)]
+      ],titleScreen,[tr('Текущий прогресс будет заменён.','This replaces your current progress.')]):begin(true)],
+    [tr('Настройки','Settings'),()=>settings(titleScreen)],
+    [tr('Коллекция духов','Spirit collection'),()=>collection(0)],
+    [tr('Об игре','About'),()=>openPage('Soul Hunting',[[tr('Назад','Back'),titleScreen]],titleScreen,[
+      tr('В ночь потопа король забрал имена своих подданных.','The king took every name on the night of the flood.'),
+      tr('Теперь лишь духи помнят дорогу к трону.','Only the spirits remember the way to the throne.'),
+      tr('Охоться за отголосками. Верни имена забытым.','Hunt their echoes. Restore the forgotten names.'),
+      '','Nurdaulet-legenda   ·   Unit 1.00.2 Codex'
+    ])]
+  ],null);
+}
+function collection(i){
+  const kind=HERO_KINDS[i], h=HEROES[kind];
+  openPage(h.title,[[tr('Следующий дух','Next spirit'),()=>collection((i+1)%HERO_KINDS.length)],
+    [tr('Назад','Back'),titleScreen]],titleScreen,[
+    ...Array(5).fill(''),
+    i===0?'Хранил переправу. Теперь ищет лодку без имени.':'Когда погас последний горн, унёс огонь в ладонях.',
+    Object.values(h.skills).map(s=>s.name).join('   ·   ')
+  ],c=>{
+    glow(c,320,121,65,'#78cbff',.23);
+    const a=SPR[kind].animations.idle;
+    drawSprite(c,frameRect(SPR[kind],'idle',Math.floor(page.age*1000/a.frame_ms)%a.frames),320,111,false,1.25,1,false);
+  });
+}
+function settings(back,index=0){
+  const toggle=(k,n)=>()=>{options[k]=n?(options[k]+1)%n:!options[k];save();resize();settings(back,page.index)};
+  const on=k=>options[k]?tr('да','on'):tr('нет','off');
+  openPage(tr('Настройки','Settings'),[
+    [tr('Разрешение','Resolution')+'    '+['Auto','1280 × 720','1920 × 1080'][options.resolution],toggle('resolution',3)],
+    [tr('Полный экран','Fullscreen')+'    '+(document.fullscreenElement?'−':'+'),async()=>{
+      try {if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+      catch {openPage('F11',[[tr('Назад','Back'),()=>settings(back)]],back,['Полный экран доступен через браузер.']);return}
+      settings(back,1)
+    }],
+    [tr('Высокая детализация','High detail')+'    '+on('detail'),toggle('detail')],
+    [tr('Тряска камеры','Camera shake')+'    '+on('shake'),toggle('shake')],
+    [tr('Частицы','Particles')+'    '+options.particles*50+'%',toggle('particles',3)],
+    ['FPS    '+on('fps'),toggle('fps')],
+    [tr('Управление','Controls'),()=>bindings(back)],
+    [tr('Язык меню    Русский','Menu language    English'),toggle('en')],
+    [tr('Назад','Back'),back]
+  ],back);
+  page.index=index;
+}
+function bindings(back){
+  const exit=()=>settings(back,6);
+  openPage(tr('Управление','Controls'),[
+    ...Object.entries(controls).map(([k,v])=>[tr(...v)+'     '+keyName(k),()=>{capture=k}]),
+    [tr('Сбросить','Reset'),()=>{options.bindings={};save();bindings(back)}],
+    [tr('Назад','Back'),exit]
+  ],exit);
+}
+function rowBox(i){
+  const home=!page.title, h=home?26:Math.min(26,(246-page.notes.length*17)/page.rows.length);
+  return {x:home?130:320,y:home?169+26*i:315-(page.rows.length-1-i)*h,w:home?182:355,h};
+}
+function hoverPage(click=false){
+  if(!page||G.fadeDir||capture)return;
+  for(let i=0;i<page.rows.length;i++){
+    const {x,y,w,h}=rowBox(i);
+    if(Math.abs(mouse.sx-x)<w/2&&Math.abs(mouse.sy-y)<h/2&&page.rows[i][1]){
+      page.index=i;
+      if(click)page.rows[i][1]();
+      return;
+    }
+  }
+}
+function pageKey(code){
+  if(capture){
+    if(code==='Escape'){capture=null;return}
+    if(!/^(Key(?!Z|Q)[A-Z]|Digit[0-9]|Space|ShiftLeft|ShiftRight)$/.test(code))return;
+    const other=Object.keys(controls).find(k=>binding(k)===code);
+    if(other)options.bindings[other]=binding(capture);
+    options.bindings[capture]=code;save();
+    const idx=page.index; capture=null; page.back(); page.rows[6][1](); page.index=idx;return;
+  }
+  if(code==='Escape')page.back?.();
+  else if(code==='Enter'||code==='Space')page.rows[page.index][1]?.();
+  else {
+    const d={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1}[code];
+    if(!d)return;
+    const n=page.rows.length;
+    do {page.index=(page.index+d+n)%n}while(!page.rows[page.index][1]);
+  }
+}
+function drawPage(c){
+  const home=!page.title;
+  c.save();
+  if(home){
+    c.globalAlpha=Math.min(1,page.age*2.7);
+    wordmark(c,130,77);
+    label(c,'UNIT  1.00.2   ·   CODEX',130,331,8,dim,'Georgia');
+  }else{
+    c.fillStyle='#020711cd';c.fillRect(0,0,640,360);
+    mist(c,320,40,215,130,.12);
+    label(c,capture?tr('Нажми клавишу','Press a key'):page.title,320,35,21);
+    rule(c,320,56,175);
+    page.notes.forEach((s,i)=>label(c,s,320,79+17*i,11,dim,'Segoe UI'));
+    page.art?.(c);
+  }
+  page.rows.forEach(([name,action],i)=>{
+    const {x,y,h,w}=rowBox(i),active=i===page.index;
+    if(active){
+      mist(c,x,y,w*.48,h*.8,.17);
+      for(const d of [-1,1]){
+        const a=x+d*(home?77:157);
+        gem(c,a,y,6,frost);gem(c,a+d*(7+Math.sin(performance.now()/320)),y,2);
+      }
+    }
+    label(c,name,x,y,home?14:h<21?11:13,!action?'#667588':active?frost:pearl);
+  });
+  c.restore();
+}
