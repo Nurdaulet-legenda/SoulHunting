@@ -12,28 +12,32 @@ function inhabitant(kind,x,y){
 function enterHall(){
   closePage();
   G.state='hall'; G.run=null; G.shake=0;
-  const npc=profile.hero==='swamp_spirit'?inhabitant('fire_reaper',540,237):inhabitant('swamp_spirit',94,237);
-  hall={p:inhabitant(profile.hero,320,286),npc,time:0,phase:0};
+  const residents=HERO_KINDS.filter(k=>k!==profile.hero&&(k!=='moon'||profile.wins)).map(resident);
+  hall={p:inhabitant(profile.hero,320,286),residents,time:0,phase:0};
   startAction(hall.p,'spawn');
 }
+function resident(kind){
+  return inhabitant(kind,{moon:201,fire_reaper:552,swamp_spirit:82}[kind],kind==='moon'?263:237);
+}
 function hallTarget(){
-  const {p,npc}=hall;
-  if(distanceTo(p,npc)<69)return npc;
+  const {p}=hall;
+  const npc=hall.residents.find(n=>distanceTo(p,n)<60);
+  if(npc)return npc;
   if(distanceTo(p,throne)<53)return throne;
   if(distanceTo(p,gate)<66)return gate;
 }
-function talk(){
-  const {npc}=hall, fire=npc.kind==='fire_reaper';
+function talk(npc){
+  const moon=npc.kind==='moon',fire=npc.kind==='fire_reaper';
   openPage(HEROES[npc.kind].title,[
     ['Принять облик',()=>{
-      closePage();hall.phase=.5;
+      closePage();hall.phase=.95;hall.chosen=npc;
       startAction(hall.p,'death');
     }],['Оставить духа',closePage]
   ],closePage,[
-    fire?'«Когда пал двор, от него осталась горсть углей.»':'«Я помню каждого, кто не вернулся с переправы.»',
-    fire?'«Один я держу в руке. Остальные спрятаны под водой.»':'«На дне до сих пор звонит их колокол.»','',
+    moon?'«Я искал в воде полумесяц. Нашёл свой серп.»':fire?'«Когда пал двор, от него осталась горсть углей.»':'«Я помню каждого, кто не вернулся с переправы.»',
+    moon?'«Он возвращается, даже когда луна уходит.»':fire?'«Один я держу в руке. Остальные спрятаны под водой.»':'«На дне до сих пор звонит их колокол.»','',
     Object.values(HEROES[npc.kind].skills).map(s=>s.name).join('   ·   '),
-    fire?'Огненный шар летит к курсору. Синее пламя усиливает урон.':'Атакуй из невидимости, чтобы нанести двойной урон.'
+    moon?'Шаг к курсору. Затмение на пять секунд замедляет противников.':fire?'Огненный шар летит к курсору. Синее пламя усиливает урон.':'Атакуй из невидимости, чтобы нанести двойной урон.'
   ]);
 }
 function throneMenu(){
@@ -42,18 +46,22 @@ function throneMenu(){
     [rank===5?'Дар раскрыт':'Укрепить духа   ·   '+cost+' душ',rank<5&&profile.bank>=cost?()=>{
       profile.bank-=cost; profile.ranks[k]=rank+1; save(); throneMenu()
     }:null],
+    ['Закалка   ·   +10% урона за 8 душ',profile.bank>=8&&!(profile.blades?.[k]>=3)?forge:null],
+    ['Разжечь очаг   ·   12 душ',!profile.hearth&&profile.bank>=12?restoreHall:null],
     ['Назад',closePage]
-  ],closePage,[HEROES[k].title+'   ·   Ранг '+rank,'Свободных душ   '+profile.bank,'','Каждый ранг навсегда даёт 2 здоровья выбранному духу.']);
+  ],closePage,[HEROES[k].title+'   ·   Ранг '+rank,'Свободных душ   '+profile.bank,'Уровень оружия   '+(profile.blades?.[k]||0)+' / 3',
+    profile.hearth?'Очаг горит. Каждый поход начинается с 3 энергии.':'Очаг даёт 3 энергии в начале каждого похода.',
+    'Походы   '+profile.runs+'   ·   Победы   '+profile.wins,'Каждый ранг навсегда даёт 2 здоровья выбранному духу.']);
 }
 function hallAction(){
   if(hall.phase||hall.travel)return;
   const target=hallTarget();
-  if(target===hall.npc)talk();
+  if(target?.kind)talk(target);
   else if(target===throne)throneMenu();
   else if(target===gate)journey();
 }
 function updateHall(dt){
-  const {p,npc}=hall;
+  const {p,chosen:npc}=hall;
   hall.time+=dt;
   if(hall.travel){pullIntoGate(dt);return}
   if(hall.phase){
@@ -61,15 +69,16 @@ function updateHall(dt){
     if(!hall.phase){
       profile.hero=npc.kind; save();
       hall.p=inhabitant(npc.kind,p.x,p.y);
-      hall.npc=inhabitant(p.kind,p.kind==='fire_reaper'?540:94,237);
-      startAction(hall.p,'spawn');startAction(hall.npc,'spawn');return;
+      const previous=resident(p.kind);
+      hall.residents[hall.residents.indexOf(npc)]=previous;
+      startAction(hall.p,'spawn');startAction(previous,'spawn');return;
     }
   }else{
     const ix=Number(down('KeyD')||down('ArrowRight'))-Number(down('KeyA')||down('ArrowLeft'));
     const iy=Number(down('KeyS')||down('ArrowDown'))-Number(down('KeyW')||down('ArrowUp'));
     const step=dt*152/(Math.hypot(ix,iy)||1);
     p.x=clamp(p.x+step*ix,28,612); p.y=clamp(p.y+step*iy,209,316);
-    if(distanceTo(p,npc)<31){
+    for(const npc of hall.residents)if(distanceTo(p,npc)<31){
       const angle=Math.atan2(p.y-npc.y,p.x-npc.x);
       p.x=npc.x+31*Math.cos(angle);p.y=clamp(npc.y+31*Math.sin(angle),209,316);
     }
@@ -78,6 +87,9 @@ function updateHall(dt){
     if(!p.action)play(p,ix||iy?'fly':'idle');
   }
   tickAnim(p,dt);
+  for(const n of hall.residents)updateResident(n,p,dt);
+}
+function updateResident(npc,p,dt){
   const near=hallTarget()===npc;
   if(near){npc.flip=p.x<npc.x;if(!npc.action)play(npc,'idle')}
   else if(!npc.action){
@@ -85,19 +97,19 @@ function updateHall(dt){
     if(npc.timer<=0){
       npc.timer=rand(2.3,4.7);
       npc.goal=npc.home+rand(-28,28);
-      const action=pick(npc.kind==='fire_reaper'?['scythe','fireball_cast','idle_front']:['vanish','slash','idle_front']);
-      if(action==='idle_front')play(npc,action);
+      const action=npc.kind==='moon'?'watch':pick(npc.kind==='fire_reaper'?['scythe','fireball_cast','idle_front']:['vanish','slash','idle_front']);
+      if(action==='idle_front'||action==='watch')play(npc,action);
       else startAction(npc,action,{onEnd:()=>{
         if(action==='vanish')startAction(npc,'reveal');
       }});
     }else if(Math.abs(npc.goal-npc.x)>1){
       npc.flip=npc.goal<npc.x;npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
-    }else if(npc.anim.name!=='idle_front')play(npc,'idle');
+    }else if(!['idle_front','watch'].includes(npc.anim.name))play(npc,'idle');
   }
   tickAnim(npc,dt);
 }
 function drawHall(c){
-  const {p,npc,time:t}=hall,target=hallTarget();
+  const {p,residents,time:t}=hall,target=hallTarget();
   c.imageSmoothingEnabled=true; c.drawImage(G.hall,0,0,640,360); c.imageSmoothingEnabled=false;
   glow(c,586,162,43,'#ff8c28',.26+.1*Math.sin(15*t));
   glow(c,67,180,45,'#64ffd0',.24+.09*Math.cos(4*t));
@@ -111,8 +123,11 @@ function drawHall(c){
     }
   }
   motes(c,t);
+  if(profile.hearth){
+    glow(c,320,125,49,'#ffc952',.65);gem(c,320,125+3*Math.sin(t*3),14,gold);
+  }
   drawGate(c,t,target===gate);
-  for(const a of [npc,p].sort((a,b)=>a.y-b.y)){
+  for(const a of [...residents,p].sort((a,b)=>a.y-b.y)){
     const sy=a.y-36+Math.sin(t*2+a.home)*2, scale=a.scale;
     mist(c,a.x,a.y,26,6,.32);
     glow(c,a.x,sy,38,a.kind==='swamp_spirit'?'#67e8d4':'#ff7842',.28);
@@ -127,14 +142,14 @@ function drawHall(c){
   label(c,HEROES[p.kind].title,14,18,11,frost,'Georgia','left');
   label(c,profile.bank+' душ',625,18,11,gold,'Georgia','right');
   if(hall.travel)return;
-  for(const [a,name,y] of [[npc,HEROES[npc.kind].title,145],[throne,'Престол',179],[gate,'Портал',112]]){
+  for(const [a,name,y] of [...residents.map(n=>[n,HEROES[n.kind].title,n.kind==='moon'?170:145]),[throne,'Престол',179],[gate,'Портал',112]]){
     const active=a===target;
-    const x=a===npc?clamp(npc.x,91,549):a.x;
+    const x=a.kind?clamp(a.x,91,549):a.x;
     c.save();c.translate(x,y);c.scale(1,.24);glow(c,0,0,85,'#030818',.96);c.restore();
     label(c,(active?'['+keyName('KeyF')+']  ':'')+name,x,y,active?12:10,active?frost:pearl);
   }
   c.fillStyle='#03091be0';c.fillRect(0,330,640,30);
-  const hint=target===npc?'Говорить и сменить облик':target===throne?'Улучшить духа':target===gate?'Выбрать путь':null;
+  const hint=target?.kind?'Говорить и сменить облик':target===throne?'Улучшить духа':target===gate?'Выбрать путь':null;
   label(c,hint?keyName('KeyF')+'   ·   '+hint:'Стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,345,11,hint?frost:pearl,'Segoe UI');
 }
 function pauseGame(){

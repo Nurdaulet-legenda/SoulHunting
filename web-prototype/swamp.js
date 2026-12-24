@@ -43,6 +43,7 @@ function swampFloor(room) {
 function initSwamp(n){
   const r=G.run,room=G.room;
   r.rooms[n]=room;
+  r.drops=new Set();
   if(!r.visited.includes(n))r.visited.push(n);
   if(r.cleared.includes(n)){
     G.waves=[];G.portal.active=true;
@@ -57,7 +58,9 @@ function initSwamp(n){
 function clearSwamp(){
   const r=G.run,n=G.roomNo;
   r.cleared.push(n);
+  drainSouls();
   r.hazards=[];G.projectiles=[];
+  if(n!==6)extract();
   if(n===3){profile.checkpoint=true;save()}
   if(n===6){
     r.lotus=true;
@@ -126,6 +129,7 @@ function swampTick(dt){
 }
 function swampDetails(c){
   const r=G.run,t=G.time;
+  drawPowers(c);
   if(options.detail)for(let i=0;i<5;i++)mist(c,150*i+Math.sin(t*.4+i)*44,92+i*79,144,27,.09);
   motes(c,t,G.room.pw,G.room.ph);
   for(const q of r.hazards){
@@ -155,6 +159,7 @@ function swampDetails(c){
   }
 }
 function swampHud(c){
+  powerHud(c);
   const r=G.run;
   label(c,places[G.roomNo],626,16,11,pearl,'Georgia','right');
   label(c,keyName('KeyM')+' Карта   ·   '+keyName('KeyI')+' Вещи   ·   Esc',626,33,9,dim,'Segoe UI','right');

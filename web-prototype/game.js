@@ -117,6 +117,7 @@ const HEROES = {
       'idle_back', 'idle_left', 'death', 'spawn'],
   },
 };
+HEROES.moon=moonHero;
 const HERO_KINDS = Object.keys(HEROES).filter(k => SPR[k]);
 
 // ---------- Состояние игры ----------
@@ -291,6 +292,7 @@ function startGame(kind) {
   G.soulsCount = 0;
   const p = makeActor(kind, 0, 0, { hp: HEROES[kind].hp, team: 'player', speed: HEROES[kind].speed });
   if(G.run){
+    Object.assign(p,{energy:3*profile.hearth,recover:0,dash:0,comboT:0,eclipse:0,strikes:0});
     p.hp=p.maxHp+=2*(profile.ranks[kind]||0)+(G.run.gear?0:4)-(G.run.vow?3:0);
   }
   p.cds = { primary: 0, secondary: 0, special: 0, super: 0 };
@@ -309,6 +311,7 @@ function startRoom(n) {
   G.room = G.run?.rooms[n] || makeRoom(n, boss);
   G.enemies = []; G.projectiles = []; G.effects = []; G.souls = []; G.particles = []; G.texts = [];
   const p = G.player, start = cellCenter(G.room.player);
+  p.echo=null;p.dash=0;
   p.x = start.x;
   p.y = start.y - FOOT;
   G.portal = { ...cellCenter(G.room.portal), active: false, t: 0 };
@@ -394,6 +397,7 @@ function hurt(t, dmg, fromX, fromY, src) {
   if (!alive(t) || t.invuln > 0) return false;
   let d = dmg * (src && src.blue ? 1.5 : 1);
   if(G.run)d*=t===G.player?[.7,1,1.35][G.run.difficulty]:G.run.gear?1.2:1;
+  if(G.run&&t!==G.player)d=empower(G.player,t,d);
   if (src && src.ambush) {
     d *= 2; src.ambush = false;
     addText(src.x, src.y - 46, 'ЗАСАДА ×2', [143, 247, 255]);
@@ -427,10 +431,15 @@ function kill(t) {
     onEnd: () => { if (t === G.player) gameOver(); else t.remove = true; },
   });
   if (t !== G.player) {
-    if(G.run)G.run.kills++;
+    if(G.run){
+      G.run.kills++;
+      G.run.drops.add(t.kind==='fire_reaper'?'ember':'root');
+      if(t.boss)G.run.drops.add('echo');
+      if(G.roomNo===4)G.run.drops.add('curse');
+    }
     const n = t.boss ? 10 : randInt(1, 2);
     for (let i = 0; i < n; i++) {
-      G.souls.push({ x: t.x, y: t.y + 10, vx: rand(-80, 80), vy: rand(-80, 80), t: 0, ph: Math.random() * 6 });
+      G.souls.push({ type:soulKind(t,i),x: t.x, y: t.y + 10, vx: rand(-80, 80), vy: rand(-80, 80), t: 0, ph: Math.random() * 6 });
     }
   }
 }
@@ -493,6 +502,7 @@ function fadeFireball(b) {
 
 // ---------- Умения героев ----------
 const SKILLS = {
+  moon:moonSkills,
   swamp_spirit: {
     primary(p) {
       startAction(p, 'slash', { onFrame: f => { if (f === 4) hitCircle(p, 34, -6, 38, 3); } });
@@ -561,7 +571,7 @@ function demoControl(p) {
   }
   if (t) {
     aim = { x: t.x, y: bodyY(t) };
-    const want = p.kind === 'swamp_spirit' ? 50 : 130;
+    const want = p.kind === 'fire_reaper' ? 130 : 50;
     const dx = t.x - p.x, dy = t.y - p.y;
     if (bd > want + 20) { ix = dx / bd; iy = dy / bd; }
     else if (bd < want - 30) { ix = -dx / bd; iy = -dy / bd; }
@@ -601,6 +611,8 @@ function updatePlayer(p, dt) {
   }
   const len = Math.hypot(ix, iy);
   if (len > 0) { ix /= len; iy /= len; }
+  if(!G.run&&p.eclipse>0)p.eclipse-=dt;
+  if(G.run)spiritTick(p,dt,ix,iy);
   p.aim = aim;
   const ax = aim.x - p.x, ay = aim.y - bodyY(p);
 
@@ -690,6 +702,7 @@ function enemyAttack(e, p, d, dx, dy) {
 }
 
 function updateEnemy(e, dt) {
+  if(G.run)afflict(e,dt);
   e.flash = Math.max(0, e.flash - dt);
   e.hurtLock = Math.max(0, e.hurtLock - dt);
   e.cd -= dt; e.cd2 -= dt;
@@ -731,7 +744,7 @@ function updateEnemy(e, dt) {
     }
   }
 
-  const mul = e.action ? e.action.moveMul : 1;
+  const mul = (e.action ? e.action.moveMul : 1)*(e.root>0?.55:1);
   e.moving = Math.hypot(mx, my) > 0.05 && mul > 0;
   moveActor(e, (mx * e.speed * mul + e.kbx) * dt, (my * e.speed * mul + e.kby) * dt);
   const damp = Math.exp(-10 * dt);
@@ -782,7 +795,7 @@ function updateSouls(dt) {
     s.x += s.vx * dt; s.y += s.vy * dt;
     if (s.t > 0.6 && d < 14) {
       s.taken = true;
-      G.soulsCount++;
+      takeSoul(s);
       burst(s.x, s.y, [143, 247, 255], 5);
     }
   }
@@ -839,9 +852,10 @@ function update(dt) {
     for (const c of G.cards) c.t += dt;
   } else if (G.state === 'play') {
     updatePlayer(G.player, dt);
-    for (const e of G.enemies) updateEnemy(e, dt);
+    const enemyDt=G.player.eclipse>0?dt*.4:dt;
+    for (const e of G.enemies) updateEnemy(e, enemyDt);
     G.enemies = G.enemies.filter(e => !e.remove);
-    updateProjectiles(dt);
+    updateProjectiles(enemyDt);
     updateSouls(dt);
     updateFx(dt);
     if (G.state === 'play'&&!G.player.dead) {
@@ -972,7 +986,7 @@ function drawSoul(c, s) {
   g.addColorStop(1, 'rgba(143,247,255,0)');
   c.fillStyle = g;
   c.fillRect(x - 10, y - 10, 20, 20);
-  c.fillStyle = '#8ff7ff';
+  c.fillStyle = ['#8ff7ff','#ff9948','#80ff95','#db8cff','#ffe3a6','#ff5570'][s.type]||frost;
   c.fillRect(x - 2, y - 2, 4, 4);
   c.fillRect(x - 1, y - 5 + (Math.floor(G.time * 10) % 2), 2, 3);
   c.fillStyle = '#ffffff';
@@ -1092,7 +1106,7 @@ function drawHUD(c) {
       c.fillStyle = 'rgba(0,0,0,0.55)';
       c.fillRect(x + 1, y0 + 1, (sw - 2) * (left / sk.cd), 30);
     }
-    text(c, sk.key, x + 5, y0 + 9, { size: 8, color: '#a59fc0', outline: false });
+    text(c, (slot==='special'?keyName('Space'):slot==='super'?keyName('KeyE'):sk.key), x + 5, y0 + 9, { size: 8, color: '#a59fc0', outline: false });
     text(c, sk.name, x + 5, y0 + 22, { size: 10, color: ready ? '#e6e1f5' : '#7d7796', outline: false });
     if (!ready && sk.cd >= 1) text(c, left.toFixed(1), x + sw - 5, y0 + 9, { size: 8, align: 'right', color: '#a59fc0', outline: false });
   });
@@ -1242,7 +1256,7 @@ function render() {
 // ---------- Управление экранами ----------
 function toSelect() {
   G.state = 'select';
-  G.cards = HERO_KINDS.map(kind => ({
+  G.cards = HERO_KINDS.slice(0,2).map(kind => ({
     kind, idx: 0, t: 0,
     list: HEROES[kind].showcase.filter(n => SPR[kind].animations[n]),
   }));
@@ -1264,6 +1278,8 @@ function onKey(code) {
   if (code === 'KeyZ') { G.zoom = G.zoom === 1 ? 2 : 1; if (G.room) snapCamera(); }
   if(G.run&&G.state==='play'&&alive(G.player)){
     if(code==='KeyM')swampMap();
+    if(code==='KeyI')inventory();
+    if(code==='KeyR')heal();
     if(code==='KeyF')crossings();
   }
   if(G.run && G.state==='play'&&code==='Escape'){if(!G.player.dead)pauseGame();return}
@@ -1287,6 +1303,7 @@ let last = performance.now();
 function frame(t) {
   let dt = Math.min(0.05, (t - last) / 1000);
   last = t;
+  if(G.stop>0){G.stop-=dt;dt=0}
   if (G.slow) dt *= 0.25;
   if(dt>0)fps+=(1/dt-fps)*.06;
   if(page)page.age+=dt;

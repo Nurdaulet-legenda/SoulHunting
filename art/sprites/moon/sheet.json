@@ -1,0 +1,82 @@
+{
+  "frame_size": [
+    144,
+    144
+  ],
+  "pivot": [
+    72,
+    72
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 102,
+      "loop": true
+    },
+    "fly": {
+      "row": 1,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 65,
+      "loop": true
+    },
+    "cut": {
+      "row": 2,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 33,
+      "loop": false
+    },
+    "blink": {
+      "row": 3,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 39,
+      "loop": false
+    },
+    "orbit": {
+      "row": 4,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 60,
+      "loop": false
+    },
+    "eclipse": {
+      "row": 5,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 65,
+      "loop": false
+    },
+    "hurt": {
+      "row": 6,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 36,
+      "loop": false
+    },
+    "spawn": {
+      "row": 7,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 62,
+      "loop": false
+    },
+    "death": {
+      "row": 8,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 72,
+      "loop": false
+    },
+    "watch": {
+      "row": 9,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 110,
+      "loop": true
+    }
+  }
+}
