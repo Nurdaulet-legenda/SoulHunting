@@ -1,5 +1,5 @@
 // npm install --no-save --package-lock=false playwright-core
-// node web-prototype/tests/unit.cjs [msedge|chrome]
+// node web-prototype/tests/unit.cjs [msedge|chrome] [seed] [combat]
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -37,10 +37,41 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     await key('Escape');
     // Exercise actual frame events, collision masks, collection and room transitions.
     // Use controlled kills for the route so enemy placement cannot make assertions flaky.
-    const result=await p.evaluate(()=>{
+    const result=await p.evaluate(([initialSeed,combat])=>{
+      let seed=initialSeed;
+      Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
       const check=(x,msg)=>{if(!x)throw Error(msg)};
       const frames=n=>{for(let i=0;i<n&&!page;i++)update(1/60)};
-      const at=point=>{G.player.x=point.x;G.player.y=point.y-FOOT};
+      // Walk with the real movement code. A route through tile centres must fit the player's feet.
+      function at(point){
+        const r=G.room,p=G.player;
+        const id=(x,y)=>Math.floor(y/TILE)*r.w+Math.floor(x/TILE);
+        const src=id(p.x,p.y+FOOT),dest=id(point.x,point.y);
+        const queue=[src],prev=new Map([[src,null]]);
+        for(const i of queue){
+          const x=i%r.w,y=Math.floor(i/r.w);
+          if(i===dest)break;
+          for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            const j=i+dy*r.w+dx;
+            if(!prev.has(j)&&!solidAt(x+dx,y+dy)){queue.push(j);prev.set(j,i)}
+          }
+        }
+        check(prev.has(dest),'no route in '+G.roomNo);
+        const route=[];
+        for(let i=dest;i!==null;i=prev.get(i))route.unshift(i);
+        for(const i of route){
+          const step=cellCenter([i%r.w,Math.floor(i/r.w)]);
+          for(let f=0;f<32&&footDistance(step)>1.5;f++){
+            const dx=step.x-p.x,dy=step.y-p.y-FOOT;
+            keys.clear();
+            if(Math.abs(dx)>1.1)keys.add(dx>0?'KeyD':'KeyA');
+            if(Math.abs(dy)>1.1)keys.add(dy>0?'KeyS':'KeyW');
+            update(1/60);
+          }
+          keys.clear();
+          check(footDistance(step)<2,'collision in room '+G.roomNo+' at '+i);
+        }
+      }
       const use=()=>{crossings();if(page&&G.state==='play')page.rows[0][1]();frames(65)};
       const clear=()=>{
         for(let i=0;i<15&&!G.portal.active;i++){
@@ -52,6 +83,22 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
         frames(45);
         check(G.room.open.some(([x,y])=>x===G.room.portal[0]&&y===G.room.portal[1]),'blocked exit');
       };
+      if(combat){
+        for(let n=1;n<=5;n++){
+          check(G.roomNo===n,'route '+n);
+          G.demo=true;
+          for(let f=0;f<4800&&!G.portal.active&&!page;f++){
+            if(G.player.hp<G.player.maxHp-3&&G.player.energy>=3)heal();
+            update(1/60);
+          }
+          G.demo=false;
+          if(page&&G.state==='play')page.rows[0][1]();
+          check(G.portal.active,'autopilot lost or stuck in '+n);
+          frames(120);at(G.portal);use();
+        }
+        check(profile.crown&&profile.wins===1,'victory');
+        return {won:true,bank:profile.bank};
+      }
       const p=G.player;
       const e=makeActor('swamp_spirit',p.x+32,p.y,{team:'enemy',hp:12});
       G.enemies=[e];G.waveTimer=1;
@@ -83,7 +130,12 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       hall.p.x=moon.x;hall.p.y=moon.y+32;hallAction();page.rows[0][1]();frames(120);
       check(profile.hero==='moon','unlock');
       return {bank:profile.bank};
-    });
+    },[Number(process.argv[3]||31415),process.argv[4]==='combat']);
+    if(result.won){
+      assert.deepEqual(errors,[]);
+      console.log('PASS · five combat rooms, collision-aware travel, victory',result);
+      return;
+    }
     await p.reload();await state('title');
     assert.deepEqual(await p.evaluate(()=>[profile.bank,profile.hero,options.detail]),[result.bank,'moon',false]);
     await key('Enter');await state('hall');
