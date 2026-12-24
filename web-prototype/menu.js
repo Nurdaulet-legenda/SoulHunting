@@ -14,7 +14,7 @@ function titleScreen(){
   G.state='title'; G.run=null;
   const begin=reset=>{
     if(reset) {profile=fresh(); save();}
-    closePage(); transition(()=>toSelect());
+    closePage(); transition(enterHall);
   };
   openPage('',[
     [tr('Продолжить','Continue'),profile?()=>begin(false):null],

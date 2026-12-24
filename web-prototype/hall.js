@@ -1,0 +1,145 @@
+'use strict';
+let hall;
+const gate={x:438,y:240};
+const throne={x:320,y:204};
+const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function inhabitant(kind,x,y){
+  const a=makeActor(kind,x,y);
+  play(a,'idle');
+  a.timer=1; a.goal=x; a.home=x; a.flip=x>320;
+  return a;
+}
+function enterHall(){
+  closePage();
+  G.state='hall'; G.run=null; G.shake=0;
+  const npc=profile.hero==='swamp_spirit'?inhabitant('fire_reaper',540,237):inhabitant('swamp_spirit',94,237);
+  hall={p:inhabitant(profile.hero,320,286),npc,time:0,phase:0};
+  startAction(hall.p,'spawn');
+}
+function hallTarget(){
+  const {p,npc}=hall;
+  if(distanceTo(p,npc)<69)return npc;
+  if(distanceTo(p,throne)<53)return throne;
+  if(distanceTo(p,gate)<66)return gate;
+}
+function talk(){
+  const {npc}=hall, fire=npc.kind==='fire_reaper';
+  openPage(HEROES[npc.kind].title,[
+    ['Принять облик',()=>{
+      closePage();hall.phase=.5;
+      startAction(hall.p,'death');
+    }],['Оставить духа',closePage]
+  ],closePage,[
+    fire?'«Когда пал двор, от него осталась горсть углей.»':'«Я помню каждого, кто не вернулся с переправы.»',
+    fire?'«Один я держу в руке. Остальные спрятаны под водой.»':'«На дне до сих пор звонит их колокол.»','',
+    Object.values(HEROES[npc.kind].skills).map(s=>s.name).join('   ·   '),
+    fire?'Огненный шар летит к курсору. Синее пламя усиливает урон.':'Атакуй из невидимости, чтобы нанести двойной урон.'
+  ]);
+}
+function throneMenu(){
+  const k=profile.hero,rank=profile.ranks[k]||0,cost=4+rank*3;
+  openPage('Память престола',[
+    [rank===5?'Дар раскрыт':'Укрепить духа   ·   '+cost+' душ',rank<5&&profile.bank>=cost?()=>{
+      profile.bank-=cost; profile.ranks[k]=rank+1; save(); throneMenu()
+    }:null],
+    ['Назад',closePage]
+  ],closePage,[HEROES[k].title+'   ·   Ранг '+rank,'Свободных душ   '+profile.bank,'','Каждый ранг навсегда даёт 2 здоровья выбранному духу.']);
+}
+function hallAction(){
+  if(hall.phase||hall.travel)return;
+  const target=hallTarget();
+  if(target===hall.npc)talk();
+  else if(target===throne)throneMenu();
+  else if(target===gate)journey();
+}
+function updateHall(dt){
+  const {p,npc}=hall;
+  hall.time+=dt;
+  if(hall.travel){pullIntoGate(dt);return}
+  if(hall.phase){
+    hall.phase=Math.max(0,hall.phase-dt);
+    if(!hall.phase){
+      profile.hero=npc.kind; save();
+      hall.p=inhabitant(npc.kind,p.x,p.y);
+      hall.npc=inhabitant(p.kind,p.kind==='fire_reaper'?540:94,237);
+      startAction(hall.p,'spawn');startAction(hall.npc,'spawn');return;
+    }
+  }else{
+    const ix=Number(down('KeyD')||down('ArrowRight'))-Number(down('KeyA')||down('ArrowLeft'));
+    const iy=Number(down('KeyS')||down('ArrowDown'))-Number(down('KeyW')||down('ArrowUp'));
+    const step=dt*152/(Math.hypot(ix,iy)||1);
+    p.x=clamp(p.x+step*ix,28,612); p.y=clamp(p.y+step*iy,209,316);
+    if(distanceTo(p,npc)<31){
+      const angle=Math.atan2(p.y-npc.y,p.x-npc.x);
+      p.x=npc.x+31*Math.cos(angle);p.y=clamp(npc.y+31*Math.sin(angle),209,316);
+    }
+    if(ix)p.flip=ix<0;
+    if(ix||iy)p.action=null;
+    if(!p.action)play(p,ix||iy?'fly':'idle');
+  }
+  tickAnim(p,dt);
+  const near=hallTarget()===npc;
+  if(near){npc.flip=p.x<npc.x;if(!npc.action)play(npc,'idle')}
+  else if(!npc.action){
+    npc.timer-=dt;
+    if(npc.timer<=0){
+      npc.timer=rand(2.3,4.7);
+      npc.goal=npc.home+rand(-28,28);
+      const action=pick(npc.kind==='fire_reaper'?['scythe','fireball_cast','idle_front']:['vanish','slash','idle_front']);
+      if(action==='idle_front')play(npc,action);
+      else startAction(npc,action,{onEnd:()=>{
+        if(action==='vanish')startAction(npc,'reveal');
+      }});
+    }else if(Math.abs(npc.goal-npc.x)>1){
+      npc.flip=npc.goal<npc.x;npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
+    }else if(npc.anim.name!=='idle_front')play(npc,'idle');
+  }
+  tickAnim(npc,dt);
+}
+function drawHall(c){
+  const {p,npc,time:t}=hall,target=hallTarget();
+  c.imageSmoothingEnabled=true; c.drawImage(G.hall,0,0,640,360); c.imageSmoothingEnabled=false;
+  glow(c,586,162,43,'#ff8c28',.26+.1*Math.sin(15*t));
+  glow(c,67,180,45,'#64ffd0',.24+.09*Math.cos(4*t));
+  if(options.detail){
+    for(const x of [13,124,516,628])glow(c,x,120,24,'#c478ff',.36+.13*Math.sin(t*9+x));
+    for(let i=0;i<17*options.particles;i++){
+      const heat=i%2===0;
+      const x=(heat?585:65)+Math.sin(i*39+t*.93)*(heat?20:38);
+      const y=heat?174-(t*22+i*17)%46:166+Math.sin(i+t*1.5)*21;
+      gem(c,x,y,1.7,heat?gold:frost);
+    }
+  }
+  motes(c,t);
+  if(typeof drawGate==='function')drawGate(c,t,target===gate);
+  for(const a of [npc,p].sort((a,b)=>a.y-b.y)){
+    const sy=a.y-36+Math.sin(t*2+a.home)*2, scale=a.scale;
+    mist(c,a.x,a.y,26,6,.32);
+    glow(c,a.x,sy,38,a.kind==='swamp_spirit'?'#67e8d4':'#ff7842',.28);
+    const frame=frameRect(a.def,a.anim.name,frameOf(a));
+    drawSprite(c,frame,a.x,sy,a.flip,scale,1,false);
+    if(a===p&&!hall.travel)gem(c,a.x,sy-38,6);
+  }
+  const shade=c.createLinearGradient(0,0,0,70);
+  shade.addColorStop(0,'#020517ed');shade.addColorStop(1,'#02051700');
+  c.fillStyle=shade;c.fillRect(0,0,640,70);
+  label(c,'Тронный зал забытых душ',320,19,14);rule(c,320,33,89);
+  label(c,HEROES[p.kind].title,14,18,11,frost,'Georgia','left');
+  label(c,profile.bank+' душ',625,18,11,gold,'Georgia','right');
+  if(hall.travel)return;
+  for(const [a,name,y] of [[npc,HEROES[npc.kind].title,145],[throne,'Престол',179],[gate,'Портал',112]]){
+    const active=a===target;
+    const x=a===npc?clamp(npc.x,91,549):a.x;
+    c.save();c.translate(x,y);c.scale(1,.24);glow(c,0,0,85,'#030818',.96);c.restore();
+    label(c,(active?'['+keyName('KeyF')+']  ':'')+name,x,y,active?12:10,active?frost:pearl);
+  }
+  c.fillStyle='#03091be0';c.fillRect(0,330,640,30);
+  const hint=target===npc?'Говорить и сменить облик':target===throne?'Улучшить духа':target===gate?'Выбрать путь':null;
+  label(c,hint?keyName('KeyF')+'   ·   '+hint:'Стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,345,11,hint?frost:pearl,'Segoe UI');
+}
+function pauseGame(){
+  openPage('Пауза',[
+    ['Продолжить',closePage],['Настройки',()=>settings(pauseGame)],
+    ['Главное меню',()=>{closePage();transition(titleScreen)}]
+  ],closePage);
+}

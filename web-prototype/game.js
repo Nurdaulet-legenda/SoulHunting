@@ -144,6 +144,7 @@ async function loadAll() {
   if (!HERO_KINDS.length) throw new Error('Нет данных спрайтов. Запусти: node web-prototype/build-sprites.js');
   const cache = {};
   const load = src => (cache[src] ||= loadImage(src));
+  G.hall = await load('../art/scenes/hall.png');
   G.night = await load('../art/scenes/night.png');
   G.tilesImg = await load(TM.TS.image);
   for (const def of Object.values(SPR)) {
@@ -822,7 +823,8 @@ function update(dt) {
   G.time += dt;
   G.messageT = Math.max(0, G.messageT - dt);
 
-  if (G.state === 'select') {
+  if (G.state === 'hall')updateHall(dt);
+  else if (G.state === 'select') {
     for (const c of G.cards) c.t += dt;
   } else if (G.state === 'play' || G.state === 'over') {
     updatePlayer(G.player, dt);
@@ -1181,6 +1183,7 @@ function drawUI(c) {
     return;
   }
   if (G.state === 'title') night(c);
+  else if(G.state==='hall')drawHall(c);
   else if (G.state === 'select') drawSelect(c);
   else {
     drawHUD(c);
@@ -1197,7 +1200,7 @@ function drawUI(c) {
     }
   }
   canvas.style.cursor=page?'default':'none';
-  if(page)drawPage(c); else drawCrosshair(c);
+  if(page)drawPage(c); else if(G.state!=='hall'&&G.state!=='title')drawCrosshair(c);
   if(options.fps) label(c,Math.round(fps)+' FPS',610,346,9);
   if(saveWarning)label(c,saveWarning,320,350,10,gold);
   if (G.fade > 0) { c.fillStyle = `rgba(0,0,0,${G.fade})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
@@ -1232,6 +1235,11 @@ function toSelect() {
 }
 
 function onKey(code) {
+  if(G.state==='hall'){
+    if(code==='Escape'&&!hall.travel)pauseGame();
+    if(code==='KeyF')hallAction();
+    return;
+  }
   if (G.state === 'select') {
     const i = { Digit1: 0, Digit2: 1, Numpad1: 0, Numpad2: 1 }[code];
     if (i !== undefined && HERO_KINDS[i]) startGame(HERO_KINDS[i]);
