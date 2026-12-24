@@ -133,6 +133,15 @@
     return out;
   }
 
+  // Можно ли пройти комнату: пустая строка или описание ошибки
+  function problem(room) {
+    const [px, py] = room.player, [gx, gy] = room.portal;
+    if (solidAt(room, px, py)) return 'игрок стоит в стене';
+    if (solidAt(room, gx, gy)) return 'портал стоит в стене';
+    if (!reachable(room).some(([x, y]) => x === gx && y === gy)) return 'до портала не дойти';
+    return '';
+  }
+
   // Комнаты { номер: комната } → текст файла maps.js
   function serialize(rooms) {
     const nums = Object.keys(rooms).map(Number).filter(n => n > 0).sort((a, b) => a - b);
@@ -155,6 +164,6 @@
 
   window.TileMap = {
     TILE, COLS, VOID, VOID_COLOR, TS,
-    isSolid, solidAt, makeRoom, refresh, fromMap, blank, generate, render, reachable, serialize,
+    isSolid, solidAt, makeRoom, refresh, fromMap, blank, generate, render, reachable, problem, serialize,
   };
 })();

@@ -23,7 +23,8 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.equal(await p.evaluate(()=>options.detail),false);
     await key('Escape');await key('Enter');await state('hall');
     await p.keyboard.down('ArrowRight');
-    await p.waitForFunction(()=>hall.p.x>425);
+    // Останавливаем героя в том же кадре: на загруженной машине он успевал пройти мимо арки.
+    await p.waitForFunction(()=>hall.p.x>425&&(keys.clear(),true));
     await p.keyboard.up('ArrowRight');
     await key('f');
     assert.equal(await p.evaluate(()=>page.title),'Врата прилива');
@@ -172,7 +173,26 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     await p.evaluate(()=>{
       const r=TileMap.fromMap(MAPS[1]);
       if(!TileMap.serialize({1:r}).includes('player: ['+r.player.join(', ')+']'))throw Error('map export');
+      // Непроходимая карта: портал в стене и портал за перегородкой
+      if(TileMap.problem(r))throw Error('good map rejected');
+      const b=TileMap.blank(12,10);b.portal=[0,0];
+      if(!TileMap.problem(b))throw Error('portal in wall');
+      b.portal=[9,5];for(let y=0;y<b.h;y++)b.tiles[y*b.w+7]=17;
+      TileMap.refresh(b);
+      if(!TileMap.problem(b))throw Error('walled portal');
     });
+    // Кнопка сохраняет такую карту только со второго раза. Файл подменён, диск не трогаем.
+    const saves=await p.evaluate(async()=>{
+      let written=0;const handle={name:'maps.js',queryPermission:async()=>'granted',
+        createWritable:async()=>({write:async()=>{written++},close:async()=>{}})};
+      E.fileHandle=handle;window.showSaveFilePicker=async()=>handle;
+      const r=room(),old=r.portal;r.portal=[0,0];
+      const first=await save(),message=document.getElementById('status').textContent,n=written;
+      const second=await save();r.portal=old;
+      return {first,n,second,written,message};
+    });
+    assert.deepEqual([saves.first,saves.n,saves.second,saves.written],[false,0,true,1]);
+    assert.match(saves.message,/Комната 1: портал стоит в стене/);
     assert.deepEqual(errors,[]);
     console.log('PASS · title, input, portal, timing, rooms, boss, saves, upgrades, death, editor');
   }finally{await browser.close()}

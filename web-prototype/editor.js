@@ -449,6 +449,7 @@ function status(text, kind = '', link) {
     a.href = link.href; a.target = 'soulhunting-game'; a.textContent = link.text;
     el.append(' ', a);
   }
+  if (text) el.scrollIntoView({ block: 'nearest' }); // строка стоит под кнопками, её может срезать край окна
 }
 
 // ---------- Сохранение ----------
@@ -489,6 +490,13 @@ async function save() {
     return false;
   }
   const text = TM.serialize(rooms);
+  // Непроходимую комнату сохраняем только после повторного нажатия.
+  const bad = Object.keys(rooms).map(n => [n, TM.problem(rooms[n])]).filter(([, why]) => why);
+  if (bad.length && E.warned !== text) {
+    E.warned = text;
+    status(`${bad.map(([n, why]) => `Комната ${n}: ${why}`).join('. ')}. Поправь карту или нажми ещё раз, чтобы сохранить так.`, 'err');
+    return false;
+  }
   if (window.showSaveFilePicker) {
     try {
       let h = E.fileHandle || await loadHandle();
