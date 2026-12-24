@@ -53,7 +53,7 @@ function initSwamp(n){
     const cells=room.open.filter(([x,y])=>x>1&&y>3&&x<room.w-2&&y<room.h-2);
     room.lily=cellCenter(cells.at(-1)||room.player);
   }
-  showMessage(places[n]);
+  showMessage(n===1&&r.visited.length===1?'Причал без имени   ·   Избегай ядовитых кругов':places[n]);
 }
 function clearSwamp(){
   const r=G.run,n=G.roomNo;
@@ -105,13 +105,13 @@ function swampTick(dt){
   const r=G.run,p=G.player;
   if(G.portal.active||p.dead||G.roomNo===6)return;
   r.tide-=dt;
-  if(r.tide<=0&&!p.stealth){
-    const boss=G.enemies.find(e=>e.boss&&alive(e));
-    if(boss&&!boss.enraged&&boss.hp<=boss.maxHp*.5){
-      boss.enraged=true;boss.speed*=1.36;
-      if(boss.kind==='fire_reaper')boss.blue=true;
-      showMessage(bossName()+'   ·   Последняя клятва');
-    }
+  const boss=G.enemies.find(e=>e.boss&&alive(e));
+  if(boss&&!boss.enraged&&boss.hp<=boss.maxHp*.5){
+    boss.enraged=true;boss.speed*=1.36;
+    if(boss.kind==='fire_reaper')boss.blue=true;
+    showMessage(bossName()+'   ·   Последняя клятва');
+  }
+  if(r.tide<=0&&!p.stealth&&!p.spawning){
     r.tide=boss?.enraged?2.6:6;
     for(const dx of boss?.enraged?[0,78,-78]:[0]){
       r.hazards.push({x:p.x+dx,y:p.y+FOOT,t:1.45});
@@ -166,6 +166,7 @@ function swampHud(c){
   if(G.portal.active){
     const near=G.room.lily&&footDistance(G.room.lily)<40;
     const q=toScreen(G.portal.x,G.portal.y);
+    if(G.messageT>0&&footDistance(G.portal)>=48&&!near)return;
     if(near||footDistance(G.portal)<48)label(c,'['+keyName('KeyF')+'] '+(near?'Коснуться цветка':G.roomNo===r.end?'Вернуться в зал':'Выбрать путь'),320,284,13,frost);
     else{
       const x=clamp(q.x,24,616),y=clamp(q.y-40,74,284);

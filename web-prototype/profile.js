@@ -10,6 +10,15 @@ try {
     if (data.version !== 1 || !data.options || (data.profile &&
         (!['swamp_spirit','fire_reaper','moon'].includes(data.profile.hero) ||
          !Number.isSafeInteger(data.profile.bank) || !data.profile.ranks))) throw Error();
+    const {particles,resolution,bindings}=data.options;
+    const isRecord=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+    const count=n=>Number.isSafeInteger(n)&&n>=0;
+    if(![0,1,2].includes(particles)||![0,1,2].includes(resolution)||
+       !isRecord(bindings)||!Object.values(bindings).every(k=>typeof k==='string'))throw Error();
+    const p=data.profile;
+    if(p&&(![p.bank,p.wins,p.runs,p.hearth].every(count)||!isRecord(p.ranks)||
+       !Object.values(p.ranks).every(k=>count(k)&&k<=5)||
+       (p.blades&&(!isRecord(p.blades)||!Object.values(p.blades).every(k=>count(k)&&k<=3)))))throw Error();
     profile = data.profile;
     options = {...defaults, ...data.options};
   }

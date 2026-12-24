@@ -67,7 +67,7 @@ function wordmark(c,x,y) {
   c.font='53px Georgia'; c.fillText('SOUL',0,4);
   c.font='36px Georgia'; c.fillText('HUNTING',0,39);
   c.shadowBlur=0;
-  rule(c,0,51,101);
+  rule(c,0,56,101);
   for(const d of [-1,1]) {
     c.strokeStyle='#98d5d8'; c.lineWidth=.65;
     c.beginPath();c.moveTo(d*6,-40);c.quadraticCurveTo(d*24,-51,d*45,-38);

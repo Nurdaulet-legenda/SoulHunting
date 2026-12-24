@@ -34,6 +34,7 @@ function pullIntoGate(dt){
   if(k===1&&!G.fadeDir)transition(()=>{
     G.run={...a.plan,end:a.plan.route?3:5,rooms:{},kills:0,types:{},fragments:[],visited:[],cleared:[]};
     startGame(profile.hero);
+    if(profile.rune==='river')G.player.energy=Math.min(8,G.player.energy+2);
   });
 }
 function drawGate(c,t,near){
@@ -77,7 +78,11 @@ function finishRun(won){
   const total=G.soulsCount+(won?G.souls.length:0);
   const kept=(won?total:Math.ceil(total/2))*(r.vow?2:1);
   profile.bank+=kept;profile.runs++;
-  if(won)profile.wins++;
+  if(won){
+    profile.wins++;
+    if(!r.route)profile.crown=true;
+    if(r.lotus)profile.ferryman=true;
+  }
   save();
   G.state='over';
   openPage(won?'Имена возвращены':'Тьма забрала тебя',[

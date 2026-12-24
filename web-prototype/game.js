@@ -642,7 +642,7 @@ function updatePlayer(p, dt) {
     } else if (w.super && p.cds.super <= 0 && !p.blue) {
       p.cds.super = hero.skills.super.cd; pressedAt.KeyE = -9; sk.super(p);
     } else if (w.special && p.cds.special <= 0) {
-      p.cds.special = hero.skills.special.cd; pressedAt.Space = pressedAt.KeyQ = -9; sk.special(p);
+      p.cds.special = hero.skills.special.cd-(G.run&&profile.rune==='crown'?1:0); pressedAt.Space = pressedAt.KeyQ = -9; sk.special(p);
     } else if (w.secondary && p.cds.secondary <= 0) use('secondary');
     else if (w.primary && p.cds.primary <= 0) use('primary');
   }
@@ -759,7 +759,7 @@ function updateProjectiles(dt) {
   for (const b of G.projectiles) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.t += dt;
     if (b.life <= 0) { b.dead = true; fadeFireball(b); }
-    if (Math.random() < 0.5) G.particles.push({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-25, 5), life: 0.3, max: 0.3, rgb: b.rgb, size: 2 });
+    if (Math.random() < dt*15*options.particles && G.particles.length<300) G.particles.push({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-25, 5), life: 0.3, max: 0.3, rgb: b.rgb, size: 2 });
     if (!b.dead && solidPx(b.x, b.y + b.gy)) { b.dead = true; fadeFireball(b); burst(b.x, b.y, b.rgb, 6); }
     if (b.dead) continue;
     for (const t of b.team === 'player' ? G.enemies : [G.player]) {
@@ -862,6 +862,9 @@ function update(dt) {
       updateWaves(dt);
       const pt = G.portal;
       pt.t += dt;
+      if(pt.active&&Math.random()<dt*9*options.particles&&G.particles.length<300){
+        G.particles.push({x:pt.x+rand(-18,18),y:pt.y,vx:0,vy:rand(-40,-20),life:.8,max:.8,rgb:[143,247,255],size:1});
+      }
       if(G.run)swampTick(dt);
       else if (pt.active && !G.player.dead && dist(G.player.x, G.player.y + FOOT, pt.x, pt.y) < 22) nextRoom();
     }
@@ -943,9 +946,7 @@ function drawPortal(c, p) {
     c.ellipse(x, y, 22 - i * 6 + Math.sin(t * 3 + i) * 2, 8 - i * 2, 0, 0, Math.PI * 2);
     c.stroke();
   }
-  if (Math.random() < 0.3) {
-    G.particles.push({ x: x + rand(-18, 18), y, vx: 0, vy: rand(-40, -20), life: 0.8, max: 0.8, rgb: [143, 247, 255], size: 1 });
-  }
+
 }
 
 function drawProjectile(c, b) {
@@ -1068,6 +1069,13 @@ function text(c, str, x, y, { size = 10, color = '#e6e1f5', align = 'left', bold
 }
 
 function panel(c, x, y, w, h, border = '#3b3552') {
+  if(G.run){
+    c.save();c.translate(x,y);c.beginPath();
+    for(const [u,v] of [[6,0],[w-6,0],[w,6],[w,h-6],[w-6,h],[6,h],[0,h-6],[0,6]])c.lineTo(u,v);
+    c.closePath();c.fillStyle='#071122de';c.fill();
+    c.lineWidth=.7;c.strokeStyle=border;c.stroke();
+    gem(c,w/2,0,3,border);c.restore();return;
+  }
   c.fillStyle = 'rgba(14,11,22,0.82)';
   c.fillRect(x, y, w, h);
   c.strokeStyle = border;
@@ -1086,11 +1094,11 @@ function drawHUD(c) {
   }
 
   // здоровье, души, комната
-  panel(c, 8, 8, 160, 44);
+  panel(c, 8, 8, G.run?176:160, G.run?64:44);
   c.fillStyle = '#3a1520'; c.fillRect(14, 14, 120, 9);
   c.fillStyle = '#e0455a'; c.fillRect(14, 14, Math.ceil(120 * Math.max(0, p.hp) / p.maxHp), 9);
   c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(14, 14, Math.ceil(120 * Math.max(0, p.hp) / p.maxHp), 2);
-  text(c, `${fmt(Math.max(0, p.hp))}/${p.maxHp}`, 140, 19, { size: 9 });
+  text(c, `${fmt(Math.max(0, p.hp))}/${p.maxHp}`, 138, 19, { size: 9 });
   c.fillStyle = '#8ff7ff'; c.fillRect(15, 34, 5, 5); c.fillStyle = '#fff'; c.fillRect(16, 35, 2, 2);
   text(c, `Души: ${G.soulsCount}`, 26, 37, { size: 10, color: '#8ff7ff' });
   text(c, `Комната ${G.roomNo}`, 162, 37, { size: 10, align: 'right', color: '#a59fc0' });
@@ -1106,6 +1114,7 @@ function drawHUD(c) {
       c.fillStyle = 'rgba(0,0,0,0.55)';
       c.fillRect(x + 1, y0 + 1, (sw - 2) * (left / sk.cd), 30);
     }
+    if(G.run)abilityMark(c,x+45,y0+9,i,ready);
     text(c, (slot==='special'?keyName('Space'):slot==='super'?keyName('KeyE'):sk.key), x + 5, y0 + 9, { size: 8, color: '#a59fc0', outline: false });
     text(c, sk.name, x + 5, y0 + 22, { size: 10, color: ready ? '#e6e1f5' : '#7d7796', outline: false });
     if (!ready && sk.cd >= 1) text(c, left.toFixed(1), x + sw - 5, y0 + 9, { size: 8, align: 'right', color: '#a59fc0', outline: false });
@@ -1214,7 +1223,7 @@ function drawUI(c) {
   else if(G.state==='hall')drawHall(c);
   else if (G.state === 'select') drawSelect(c);
   else {
-    drawHUD(c);
+    if(!page)drawHUD(c);
     if (G.state === 'paused') {
       c.fillStyle = 'rgba(5,4,8,0.6)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
       text(c, 'Пауза', VIEW_W / 2, VIEW_H / 2 - 10, { size: 18, bold: true, align: 'center' });
@@ -1264,6 +1273,7 @@ function toSelect() {
 
 function onKey(code) {
   if(G.state==='hall'){
+    if(G.fadeDir)return;
     if(code==='Escape'&&!hall.travel)pauseGame();
     if(code==='KeyF')hallAction();
     return;
@@ -1276,17 +1286,17 @@ function onKey(code) {
   if (code === 'F1') G.debug = !G.debug;
   if (code === 'F2') G.slow = !G.slow;
   if (code === 'KeyZ') { G.zoom = G.zoom === 1 ? 2 : 1; if (G.room) snapCamera(); }
-  if(G.run&&G.state==='play'&&alive(G.player)){
+  if(G.run&&G.state==='play'&&!G.fadeDir&&alive(G.player)){
     if(code==='KeyM')swampMap();
     if(code==='KeyI')inventory();
     if(code==='KeyR')heal();
     if(code==='KeyF')crossings();
   }
-  if(G.run && G.state==='play'&&code==='Escape'){if(!G.player.dead)pauseGame();return}
+  if(G.run && G.state==='play'&&code==='Escape'){if(!G.player.dead&&!G.fadeDir)pauseGame();return}
   if (G.state === 'play' && code === 'Escape') G.state = 'paused';
   else if (G.state === 'paused' && code === 'Escape') G.state = 'play';
-  if ((G.state === 'paused' || G.state === 'over') && code === 'Tab') toSelect();
-  if (G.state === 'over' && code === 'Enter') startGame(G.hero);
+  if (!G.run && (G.state === 'paused' || G.state === 'over') && code === 'Tab') toSelect();
+  if (!G.run && G.state === 'over' && code === 'Enter') startGame(G.hero);
 }
 
 function onClick() {
@@ -1303,9 +1313,9 @@ let last = performance.now();
 function frame(t) {
   let dt = Math.min(0.05, (t - last) / 1000);
   last = t;
+  if(dt>0)fps+=(1/dt-fps)*.06;
   if(G.stop>0){G.stop-=dt;dt=0}
   if (G.slow) dt *= 0.25;
-  if(dt>0)fps+=(1/dt-fps)*.06;
   if(page)page.age+=dt;
   if(!page||G.state==='title'||G.fadeDir)update(dt);
   render();

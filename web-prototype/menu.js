@@ -72,6 +72,7 @@ function bindings(back){
     [tr('Сбросить','Reset'),()=>{options.bindings={};save();bindings(back)}],
     [tr('Назад','Back'),exit]
   ],exit);
+  page.rebind=()=>bindings(back);
 }
 function rowBox(i){
   const home=!page.title, h=home?26:Math.min(26,(246-page.notes.length*17)/page.rows.length);
@@ -95,7 +96,7 @@ function pageKey(code){
     const other=Object.keys(controls).find(k=>binding(k)===code);
     if(other)options.bindings[other]=binding(capture);
     options.bindings[capture]=code;save();
-    const idx=page.index; capture=null; page.back(); page.rows[6][1](); page.index=idx;return;
+    const idx=page.index; capture=null; page.rebind(); page.index=idx;return;
   }
   if(code==='Escape')page.back?.();
   else if(code==='Enter'||code==='Space')page.rows[page.index][1]?.();
@@ -110,9 +111,9 @@ function drawPage(c){
   const home=!page.title;
   c.save();
   if(home){
-    c.globalAlpha=Math.min(1,page.age*2.7);
+    c.globalAlpha=Math.min(1,page.age*3.5);
     wordmark(c,130,77);
-    label(c,'UNIT  1.00.2   ·   CODEX',130,331,8,dim,'Georgia');
+    label(c,'Unit 1.00.2 Codex',130,331,9,dim,'Segoe UI');
   }else{
     c.fillStyle='#020711cd';c.fillRect(0,0,640,360);
     mist(c,320,40,215,130,.12);
@@ -132,5 +133,6 @@ function drawPage(c){
     }
     label(c,name,x,y,home?14:h<21?11:13,!action?'#667588':active?frost:pearl);
   });
+  if(capture)label(c,tr('A–Z кроме Q и Z, цифры, Shift или пробел. Esc — отмена.','Letters except Q and Z, numbers, Shift or Space. Esc cancels.'),320,344,10,gold,'Segoe UI');
   c.restore();
 }

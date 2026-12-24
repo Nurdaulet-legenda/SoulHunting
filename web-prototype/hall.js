@@ -21,10 +21,9 @@ function resident(kind){
 }
 function hallTarget(){
   const {p}=hall;
-  const npc=hall.residents.find(n=>distanceTo(p,n)<60);
-  if(npc)return npc;
-  if(distanceTo(p,throne)<53)return throne;
-  if(distanceTo(p,gate)<66)return gate;
+  const targets=[...hall.residents,throne,gate];
+  return targets.filter(n=>distanceTo(p,n)<(n===gate?66:n===throne?53:60))
+    .sort((a,b)=>distanceTo(p,a)-distanceTo(p,b))[0];
 }
 function talk(npc){
   const moon=npc.kind==='moon',fire=npc.kind==='fire_reaper';
@@ -40,6 +39,21 @@ function talk(npc){
     moon?'Шаг к курсору. Затмение на пять секунд замедляет противников.':fire?'Огненный шар летит к курсору. Синее пламя усиливает урон.':'Атакуй из невидимости, чтобы нанести двойной урон.'
   ]);
 }
+function runes(){
+  const choose=id=>{profile.rune=id;save();runes()};
+  openPage('Руны памяти',[
+    ['Река   ·   +2 энергии при старте',profile.ferryman?()=>choose('river'):null],
+    ['Корона   ·   −1 с отката особого приёма',profile.crown?()=>choose('crown'):null],
+    ['Снять руну',()=>choose(null)],
+    ['Назад',throneMenu]
+  ],throneMenu,[
+    'Действует одна руна. Выбор сохраняется между походами.',
+    'На оружии   ·   '+({river:'Река',crown:'Корона'}[profile.rune]||'нет руны'),'',
+    (profile.ferryman?'◆':'◇')+'  Перевозчик   ·   Вернуться с победой и белым лотосом.',
+    (profile.crown?'◆':'◇')+'  Цареубийца   ·   Победить Ирдена и покинуть двор.',
+    (profile.wins?'◆':'◇')+'  Зов луны   ·   Завершить любую охоту и открыть Странника.'
+  ]);
+}
 function throneMenu(){
   const k=profile.hero,rank=profile.ranks[k]||0,cost=4+rank*3;
   openPage('Память престола',[
@@ -48,6 +62,7 @@ function throneMenu(){
     }:null],
     ['Закалка   ·   +10% урона за 8 душ',profile.bank>=8&&!(profile.blades?.[k]>=3)?forge:null],
     ['Разжечь очаг   ·   12 душ',!profile.hearth&&profile.bank>=12?restoreHall:null],
+    ['Достижения и руны',runes],
     ['Назад',closePage]
   ],closePage,[HEROES[k].title+'   ·   Ранг '+rank,'Свободных душ   '+profile.bank,'Уровень оружия   '+(profile.blades?.[k]||0)+' / 3',
     profile.hearth?'Очаг горит. Каждый поход начинается с 3 энергии.':'Очаг даёт 3 энергии в начале каждого похода.',
@@ -135,6 +150,7 @@ function drawHall(c){
     drawSprite(c,frame,a.x,sy,a.flip,scale,1,false);
     if(a===p&&!hall.travel)gem(c,a.x,sy-38,6);
   }
+  if(page)return;
   const shade=c.createLinearGradient(0,0,0,70);
   shade.addColorStop(0,'#020517ed');shade.addColorStop(1,'#02051700');
   c.fillStyle=shade;c.fillRect(0,0,640,70);
@@ -150,12 +166,12 @@ function drawHall(c){
   }
   c.fillStyle='#03091be0';c.fillRect(0,330,640,30);
   const hint=target?.kind?'Говорить и сменить облик':target===throne?'Улучшить духа':target===gate?'Выбрать путь':null;
-  label(c,hint?keyName('KeyF')+'   ·   '+hint:'Стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,345,11,hint?frost:pearl,'Segoe UI');
+  label(c,hint?keyName('KeyF')+'   ·   '+hint:'WASD / стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,345,11,hint?frost:pearl,'Segoe UI');
 }
 function pauseGame(){
   openPage('Пауза',[
     ['Продолжить',closePage],['Настройки',()=>settings(pauseGame)],
-    ...(G.run?[['Завершить поход с потерей половины душ',()=>finishRun(false)]]:[]),
-    ['Главное меню',()=>{closePage();transition(titleScreen)}]
+    G.run?['Вернуться с половиной душ',()=>finishRun(false)]:
+      ['Главное меню',()=>{closePage();transition(titleScreen)}]
   ],closePage);
 }

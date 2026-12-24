@@ -120,6 +120,21 @@ function drawPowers(c){
     if(e.burn>0)glow(c,e.x,e.y,26,'#ff6c22',.64);
   }
 }
+function abilityMark(c,x,y,i,ready){
+  c.save();c.translate(x,y);
+  const color=ready?[frost,gold,'#a5afff','#edb3ff'][i]:dim;
+  c.strokeStyle=color;c.lineWidth=1;
+  if(i===0){
+    c.rotate(.72);c.fillStyle=color;c.fillRect(-.7,-6,1.5,12);c.fillRect(-3,2,6,1);
+  }else if(i===1){
+    c.beginPath();c.arc(0,0,4,0,7);c.stroke();gem(c,0,0,3,color);
+  }else if(i===2){
+    for(const u of [-3,0,3])gem(c,u,0,u?4:8,color);
+  }else{
+    c.beginPath();c.arc(0,0,5,0,Math.PI);c.stroke();gem(c,0,-2,6,color);
+  }
+  c.restore();
+}
 function powerHud(c){
   const p=G.player;
   for(let i=0;i<8;i++)gem(c,18+i*9,62,7,i<p.energy?frost:'#486576');
