@@ -8,6 +8,11 @@ Thumbs.db
 # --- Node (генератор спрайтов) ---
 node_modules/
 
+# Windows build and local test captures
+/windows/bin/
+/windows/obj/
+/dist/
+
 # --- Godot ---
 godot-prototype/.godot/
 godot-prototype/.mono/

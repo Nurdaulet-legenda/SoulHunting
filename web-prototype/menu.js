@@ -1,6 +1,23 @@
 'use strict';
 // The current page freezes its underlying scene. Rows are shared by mouse and keyboard.
 let page=null, capture=null, fps=0;
+const desktop = location.origin==='https://game.soul-hunting.invalid' && window.chrome?.webview;
+function desktopFullscreen(enabled){
+  options.fullscreen=enabled;
+  desktop.postMessage(enabled?'fullscreen':'window');
+  save();
+}
+if(desktop){
+  if(options.fullscreen)desktop.postMessage('fullscreen');
+  addEventListener('keydown',event=>{
+    if(event.code!=='F11'&&!(event.altKey&&event.code==='Enter'))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(event.repeat)return;
+    desktopFullscreen(!options.fullscreen);
+    if(page?.refreshDisplay)page.refreshDisplay();
+  });
+}
 function openPage(title,rows,back,notes=[],art=null) {
   page={title,rows,back,notes,art,index:Math.max(0,rows.findIndex(r=>r[1])),age:0};
   clearInput();
@@ -29,7 +46,8 @@ function titleScreen(){
       tr('Теперь лишь духи помнят дорогу к трону.','Only the spirits remember the way to the throne.'),
       tr('Охоться за отголосками. Верни имена забытым.','Hunt their echoes. Restore the forgotten names.'),
       '','Nurdaulet-legenda   ·   Unit 1.00.2 Codex'
-    ])]
+    ])],
+    ...(desktop?[[tr('Выход','Exit'),()=>desktop.postMessage('exit')]]:[])
   ],null);
 }
 function collection(i){
@@ -50,7 +68,12 @@ function settings(back,index=0){
   const on=k=>options[k]?tr('да','on'):tr('нет','off');
   openPage(tr('Настройки','Settings'),[
     [tr('Разрешение','Resolution')+'    '+['Auto','1280 × 720','1920 × 1080'][options.resolution],toggle('resolution',3)],
-    [tr('Полный экран','Fullscreen')+'    '+(document.fullscreenElement?'−':'+'),async()=>{
+    [tr('Полный экран','Fullscreen')+(desktop?'  F11':'')+'    '+((desktop?options.fullscreen:document.fullscreenElement)?'−':'+'),async()=>{
+      if(desktop){
+        desktopFullscreen(!options.fullscreen);
+        settings(back,1);
+        return;
+      }
       try {if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
       catch {openPage('F11',[[tr('Назад','Back'),()=>settings(back)]],back,['Полный экран доступен через браузер.']);return}
       settings(back,1)
@@ -64,6 +87,7 @@ function settings(back,index=0){
     [tr('Назад','Back'),back]
   ],back);
   page.index=index;
+  page.refreshDisplay=()=>settings(back,page.index);
 }
 function bindings(back){
   const exit=()=>settings(back,6);

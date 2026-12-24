@@ -14,6 +14,16 @@
 
 [Снимок зала](art/previews/unit-hall.png) · [Бой](art/previews/unit-swamp.png) · [Сводка и тесты](docs/SESSION_SUMMARY.md) · [Что осталось](docs/ROADMAP.md)
 
+### Приложение для Windows
+
+Та же игра в отдельном окне, одним файлом `Soul Hunting.exe` примерно на 58 МБ. Интернет и папка `art` рядом не нужны. Собери его из корня репозитория, понадобится .NET SDK 10:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows/build.ps1 -Shortcut
+```
+
+Скрипт кладёт игру в `dist`, проверяет её в отдельном тестовом профиле и создаёт ярлык на рабочем столе. **F11** или **Alt+Enter** переключает полный экран, «Выход» есть в главном меню. Прогресс приложения хранится в `%LOCALAPPDATA%\Soul Hunting` и не связан с прогрессом в браузере. На компьютере нужен Microsoft Edge WebView2 Runtime, в Windows 11 он уже есть. После правок игры или рисунков собери файл заново.
+
 Основной прототип на Canvas 2D. В репозитории также сохранены ранние версии для Godot и Unity и общий конвейер рисунков.
 
 ## Что где лежит
@@ -27,6 +37,7 @@
 | `art/previews/` | Превью для проверки: `preview.html` показывает анимации, `map_room<N>.png` — фото карт |
 | `art/tiles/` | Тайлы карты: `tileset.png`. Его рисуешь сам |
 | `web-prototype/` | Игра в браузере: комнаты, враги, души, босс. Редактор карт `editor.html` |
+| `windows/` | Приложение для Windows: окно WebView2, иконка, сборка `build.ps1` |
 | `godot-prototype/` | Прототип на Godot 4 (C#): сцены `Room`, `Player`, `Bullet` |
 | `unity-prototype/` | Прототип на Unity (C#): скрипты `PlayerController`, `Bullet` |
 
