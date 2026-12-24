@@ -288,6 +288,9 @@ function startGame(kind) {
   G.hero = kind;
   G.soulsCount = 0;
   const p = makeActor(kind, 0, 0, { hp: HEROES[kind].hp, team: 'player', speed: HEROES[kind].speed });
+  if(G.run){
+    p.hp=p.maxHp+=2*(profile.ranks[kind]||0)+(G.run.gear?0:4)-(G.run.vow?3:0);
+  }
   p.cds = { primary: 0, secondary: 0, special: 0, super: 0 };
   p.stealth = 0; p.blueT = 0; p.ambush = false;
   G.player = p;
@@ -343,6 +346,7 @@ function bossWaves(n) {
 }
 
 function spawnEnemy(kind, opts) {
+  if(G.run)opts={...opts,hp:Math.ceil(opts.hp*[.7,1,1.35][G.run.difficulty])};
   const pos = findSpawn(opts.scale || 1);
   const e = makeActor(kind, pos.x, pos.y, opts);
   e.spawning = true;
@@ -367,6 +371,7 @@ function updateWaves(dt) {
 }
 
 function nextRoom() {
+  if(G.run&&G.roomNo===G.run.end){finishRun(true);return}
   transition(() => startRoom(G.roomNo + 1));
 }
 
@@ -378,12 +383,13 @@ function transition(fn) {
 
 function showMessage(text) { G.message = text; G.messageT = 2.5; }
 
-function gameOver() { G.state = 'over'; }
+function gameOver() { if(G.run)finishRun(false);else G.state='over'; }
 
 // ---------- Урон ----------
 function hurt(t, dmg, fromX, fromY, src) {
   if (!alive(t) || t.invuln > 0) return false;
   let d = dmg * (src && src.blue ? 1.5 : 1);
+  if(G.run)d*=t===G.player?[.7,1,1.35][G.run.difficulty]:G.run.gear?1.2:1;
   if (src && src.ambush) {
     d *= 2; src.ambush = false;
     addText(src.x, src.y - 46, 'ЗАСАДА ×2', [143, 247, 255]);
@@ -417,6 +423,7 @@ function kill(t) {
     onEnd: () => { if (t === G.player) gameOver(); else t.remove = true; },
   });
   if (t !== G.player) {
+    if(G.run)G.run.kills++;
     const n = t.boss ? 10 : randInt(1, 2);
     for (let i = 0; i < n; i++) {
       G.souls.push({ x: t.x, y: t.y + 10, vx: rand(-80, 80), vy: rand(-80, 80), t: 0, ph: Math.random() * 6 });
@@ -826,14 +833,14 @@ function update(dt) {
   if (G.state === 'hall')updateHall(dt);
   else if (G.state === 'select') {
     for (const c of G.cards) c.t += dt;
-  } else if (G.state === 'play' || G.state === 'over') {
+  } else if (G.state === 'play') {
     updatePlayer(G.player, dt);
     for (const e of G.enemies) updateEnemy(e, dt);
     G.enemies = G.enemies.filter(e => !e.remove);
     updateProjectiles(dt);
     updateSouls(dt);
     updateFx(dt);
-    if (G.state === 'play') {
+    if (G.state === 'play'&&!G.player.dead) {
       updateWaves(dt);
       const pt = G.portal;
       pt.t += dt;
@@ -1192,7 +1199,7 @@ function drawUI(c) {
       text(c, 'Пауза', VIEW_W / 2, VIEW_H / 2 - 10, { size: 18, bold: true, align: 'center' });
       text(c, 'Esc: продолжить · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 14, { size: 10, align: 'center', color: '#a59fc0' });
     }
-    if (G.state === 'over') {
+    if (G.state === 'over'&&!G.run) {
       c.fillStyle = 'rgba(5,4,8,0.65)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
       text(c, 'Тьма забрала тебя', VIEW_W / 2, VIEW_H / 2 - 24, { size: 18, bold: true, align: 'center', color: '#ff8080' });
       text(c, `Души: ${G.soulsCount} · Дошёл до комнаты ${G.roomNo}`, VIEW_W / 2, VIEW_H / 2 + 2, { size: 11, align: 'center' });
@@ -1248,6 +1255,7 @@ function onKey(code) {
   if (code === 'F1') G.debug = !G.debug;
   if (code === 'F2') G.slow = !G.slow;
   if (code === 'KeyZ') { G.zoom = G.zoom === 1 ? 2 : 1; if (G.room) snapCamera(); }
+  if(G.run && G.state==='play'&&code==='Escape'){if(!G.player.dead)pauseGame();return}
   if (G.state === 'play' && code === 'Escape') G.state = 'paused';
   else if (G.state === 'paused' && code === 'Escape') G.state = 'play';
   if ((G.state === 'paused' || G.state === 'over') && code === 'Tab') toSelect();

@@ -111,7 +111,7 @@ function drawHall(c){
     }
   }
   motes(c,t);
-  if(typeof drawGate==='function')drawGate(c,t,target===gate);
+  drawGate(c,t,target===gate);
   for(const a of [npc,p].sort((a,b)=>a.y-b.y)){
     const sy=a.y-36+Math.sin(t*2+a.home)*2, scale=a.scale;
     mist(c,a.x,a.y,26,6,.32);
@@ -140,6 +140,7 @@ function drawHall(c){
 function pauseGame(){
   openPage('Пауза',[
     ['Продолжить',closePage],['Настройки',()=>settings(pauseGame)],
+    ...(G.run?[['Завершить поход с потерей половины душ',()=>finishRun(false)]]:[]),
     ['Главное меню',()=>{closePage();transition(titleScreen)}]
   ],closePage);
 }
