@@ -1,5 +1,5 @@
 // npm install --no-save --package-lock=false playwright-core
-// node web-prototype/tests/unit.cjs [msedge|chrome] [seed] [combat]
+// node web-prototype/tests/unit.cjs [msedge|chrome] [seed] [combat|alchemist]
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -22,6 +22,13 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     await key('ArrowDown');await key('ArrowDown');await key('Enter');
     assert.equal(await p.evaluate(()=>options.detail),false);
     await key('Escape');await key('Enter');await state('hall');
+    if(process.argv[4]==='alchemist'){
+      await p.keyboard.down('ArrowLeft');
+      await p.waitForFunction(()=>hallTarget()?.kind==='alchemist'&&(keys.clear(),true));
+      await p.keyboard.up('ArrowLeft');await key('f');await key('Enter');
+      await p.waitForFunction(()=>profile.hero==='alchemist');
+      await p.reload();await state('title');await key('Enter');await state('hall');
+    }
     await p.keyboard.down('ArrowUp'); // из круга к воротам, мимо верхней свечи
     // Останавливаем героя в том же кадре: на загруженной машине он успевал пройти мимо цели.
     await p.waitForFunction(()=>hall.p.y<75&&(keys.clear(),true));
@@ -30,6 +37,11 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.equal(await p.evaluate(()=>page.title),'Врата прилива');
     for(let i=0;i<4;i++)await key('ArrowDown');
     await key('Enter');await state('play');
+    // У Мирона проверка состава длится дольше задержки первой волны.
+    // Фиксируем выбор мест для врагов ещё до конца появления героя.
+    if(process.argv[4]==='alchemist')await p.evaluate(seed=>{
+      Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    },Number(process.argv[3]||31415));
     await p.waitForFunction(()=>alive(G.player));
     await key('Escape');
     const paused=await p.evaluate(()=>G.time);
@@ -94,11 +106,17 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
           }
           G.demo=false;
           if(page&&G.state==='play')page.rows[0][1]();
-          check(G.portal.active,'autopilot lost or stuck in '+n);
+          if(!G.portal.active){
+            const describe=a=>[a.kind,a.hp,a.x,a.y,a.anim.name].join(' ');
+            throw Error('combat room '+n+': '+[G.player,...G.enemies].map(describe).join(', '));
+          }
           frames(120);at(G.portal);use();
         }
         check(profile.crown&&profile.wins===1,'victory');
-        return {won:true,bank:profile.bank};
+        const hero=G.hero,bank=profile.bank;
+        page.rows[0][1]();frames(90);hallAction();page.rows[0][1]();closePage();
+        check(profile.ranks[hero]===1&&profile.bank===bank-4,'rank after combat');
+        return {won:true,hero,bank,rank:profile.ranks[hero]};
       }
       const p=G.player;
       const e=makeActor('swamp_spirit',p.x+32,p.y,{team:'enemy',hp:12});
@@ -131,8 +149,9 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       hall.p.x=moon.x;hall.p.y=moon.y+32;hallAction();page.rows[0][1]();frames(120);
       check(profile.hero==='moon','unlock');
       return {bank:profile.bank};
-    },[Number(process.argv[3]||31415),process.argv[4]==='combat']);
+    },[Number(process.argv[3]||31415),['combat','alchemist'].includes(process.argv[4])]);
     if(result.won){
+      assert.equal(result.hero,process.argv[4]==='alchemist'?'alchemist':'pixie');
       assert.deepEqual(errors,[]);
       console.log('PASS · five combat rooms, collision-aware travel, victory',result);
       return;
@@ -149,7 +168,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.equal(await p.evaluate(()=>profile.bank),result.bank+3);
     await key('Enter');await state('hall');
     await p.goto(file('index')+'?room=1');await state('select');
-    assert.deepEqual(await p.evaluate(()=>G.cards.map(c=>c.kind)),['pixie','moon']);
+    assert.deepEqual(await p.evaluate(()=>G.cards.map(c=>c.kind)),['pixie','moon','alchemist']);
     await key('1');await state('play');
     assert.deepEqual(await p.evaluate(()=>[G.hero,G.room.drawn,!!G.run]),['pixie',true,false]);
     // Монстрами можно управлять только по тестовой ссылке

@@ -12,7 +12,7 @@ const spots=[gate,circle,
 ];
 const candles=[[320,115],[268,137],[372,138],[249,181],[390,181],[266,224],[372,224],[319,249]];
 const corners=[{x:108,y:292,side:-1},{x:532,y:288,side:1}]; // книги с котлом слева, книги с глобусом справа
-const homes={pixie:[490,190],moon:[455,285]};
+const homes={pixie:[490,190],moon:[455,285],alchemist:[151,195]};
 const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inhabitant(kind,x,y){
   const a=makeActor(kind,x,y,{scale:HERO_SIZE});
@@ -36,17 +36,16 @@ function hallTarget(){
     .sort((a,b)=>distanceTo(p,a)-distanceTo(p,b))[0];
 }
 function talk(npc){
-  const moon=npc.kind==='moon';
-  openPage(HEROES[npc.kind].title,[
+  const hero=HEROES[npc.kind];
+  openPage(hero.title,[
     ['Принять облик',()=>{
       closePage();hall.phase=.95;hall.chosen=npc;
       startAction(hall.p,'death');
     }],['Оставить духа',closePage]
   ],closePage,[
-    moon?'«Я искал в воде полумесяц. Нашёл свой серп.»':'«Я свечу, чтобы души не заблудились в тумане.»',
-    moon?'«Он возвращается, даже когда луна уходит.»':'«Возьми мой огонёк. Вместе не страшно.»','',
-    Object.values(HEROES[npc.kind].skills).map(s=>s.name).join('   ·   '),
-    moon?'Шаг к курсору. Затмение на пять секунд замедляет противников.':'Искры летят к курсору. Во время вспышки удары проходят мимо.'
+    ...hero.dialogue,'',
+    Object.values(hero.skills).map(s=>s.name).join('   ·   '),
+    hero.hint
   ]);
 }
 function runes(){
@@ -151,6 +150,7 @@ function updateResident(npc,p,dt){
       npc.timer=rand(2.3,4.7);
       npc.goal=npc.home+rand(-28,28);
       if(npc.kind==='moon')play(npc,'watch');
+      else if(npc.kind==='alchemist')startAction(npc,'inspect');
       else startAction(npc,pick(['spark','shine','nova']));
     }else if(Math.abs(npc.goal-npc.x)>1){
       npc.flip=npc.goal<npc.x;npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
@@ -200,12 +200,13 @@ function drawHall(c){
   motes(c,t);
   drawGate(c,t,target===gate);
   for(const a of [...residents,p].sort((a,b)=>a.y-b.y)){
-    const sy=a.y-36*HERO_SIZE+Math.sin(t*2+a.home)*2, scale=a.scale;
+    const scale=a.scale, feet=HEROES[a.kind].feet;
+    const sy=feet?a.y-feet*scale:a.y-36*HERO_SIZE+Math.sin(t*2+a.home)*2;
     mist(c,a.x,a.y,20,5,.32);
     glow(c,a.x,sy,30,a.kind==='moon'?'#a99bff':'#8ff4ff',.28);
     const frame=frameRect(a.def,a.anim.name,frameOf(a));
-    drawSprite(c,frame,a.x,sy,a.flip,scale,1,false);
-    if(a===p&&!hall.travel)gem(c,a.x,sy-31,5);
+    drawSprite(c,frame,a.x,sy,a.flip,scale,actorOpacity(a),false);
+    if(a===p&&!hall.travel)gem(c,a.x,sy-(feet?35:31),5);
   }
   if(page)return;
   const shade=c.createLinearGradient(0,0,0,30);

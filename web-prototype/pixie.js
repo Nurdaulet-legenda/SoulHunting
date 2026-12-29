@@ -2,13 +2,17 @@
 // Pixie — главный герой. Лист собирает art/source/pixie.js из авторской гифки.
 const pixieHero={
   title:'Pixie',hp:11,speed:132,flash:'#ff7f9fd9',
+  story:'Белый огонёк с кристаллом. Ведёт потерянные души домой.',
+  dialogue:['«Я свечу, чтобы души не заблудились в тумане.»','«Возьми мой огонёк. Вместе не страшно.»'],
+  hint:'Искры летят к курсору. Во время вспышки удары проходят мимо.',
   skills:{
     primary:{key:'ЛКМ',name:'Искра',cd:.05},
     secondary:{key:'ПКМ',name:'Комета',cd:1.6},
     special:{key:'Пробел',name:'Вспышка',cd:4.5},
     super:{key:'E',name:'Сияние',cd:14}
   },
-  showcase:['idle','fly','spark','comet','nova','shine','hurt','death','spawn']
+  showcase:['idle','fly','spark','comet','nova','shine','hurt','death','spawn'],
+  previewScale:{nova:1.75,death:1.75,spawn:1.5}
 };
 const NOVA_REACH=50;
 const pixieSkills={

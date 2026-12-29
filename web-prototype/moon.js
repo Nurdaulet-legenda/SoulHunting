@@ -1,13 +1,17 @@
 'use strict';
 const moonHero={
   title:'Лунный странник',hp:10,speed:138,
+  story:'Оставил серп в отражении луны. Придёт после первой победы.',
+  dialogue:['«Я искал в воде полумесяц. Нашёл свой серп.»','«Он возвращается, даже когда луна уходит.»'],
+  hint:'Шаг к курсору. Затмение на пять секунд замедляет противников.',
   skills:{
     primary:{key:'ЛКМ',name:'Серп',cd:0},
     secondary:{key:'ПКМ',name:'Лунный шаг',cd:1.9},
     special:{key:'Пробел',name:'Орбита',cd:4.5},
     super:{key:'E',name:'Затмение',cd:14}
   },
-  showcase:['idle','cut','blink','orbit','eclipse','watch']
+  showcase:['idle','cut','blink','orbit','eclipse','watch'],
+  previewScale:{cut:1.5,blink:1.5,orbit:1.25,eclipse:1.2,watch:1.75}
 };
 const moonSkills={
   primary(p){

@@ -1,0 +1,100 @@
+{
+  "frame_size": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    64
+  ],
+  "columns": 8,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 115,
+      "loop": true
+    },
+    "run": {
+      "row": 2,
+      "rows": 1,
+      "frames": 8,
+      "frames_per_row": 8,
+      "frame_ms": 85,
+      "loop": true
+    },
+    "inspect": {
+      "row": 3,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 110,
+      "loop": false
+    },
+    "throw": {
+      "row": 5,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 65,
+      "loop": false,
+      "events": {
+        "release": 7
+      }
+    },
+    "spray": {
+      "row": 7,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 80,
+      "loop": false,
+      "events": {
+        "mist_on": 4,
+        "mist_off": 13
+      }
+    },
+    "hurt": {
+      "row": 9,
+      "rows": 1,
+      "frames": 8,
+      "frames_per_row": 8,
+      "frame_ms": 70,
+      "loop": false
+    },
+    "vial": {
+      "row": 10,
+      "rows": 1,
+      "frames": 8,
+      "frames_per_row": 8,
+      "frame_ms": 70,
+      "loop": true
+    },
+    "heal_mist": {
+      "row": 11,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 95,
+      "loop": false,
+      "events": {
+        "heal_start": 2,
+        "heal_end": 13
+      }
+    },
+    "spray_mist": {
+      "row": 13,
+      "rows": 2,
+      "frames": 16,
+      "frames_per_row": 8,
+      "frame_ms": 80,
+      "loop": false,
+      "events": {
+        "heal_start": 4,
+        "heal_end": 13
+      }
+    }
+  }
+}

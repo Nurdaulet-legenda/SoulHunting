@@ -55,7 +55,7 @@ function collection(i){
   openPage(h.title,[[tr('Следующий дух','Next spirit'),()=>collection((i+1)%HERO_KINDS.length)],
     [tr('Назад','Back'),titleScreen]],titleScreen,[
     ...Array(5).fill(''),
-    kind==='moon'?'Оставил серп в отражении луны. Придёт после первой победы.':'Белый огонёк с кристаллом. Ведёт потерянные души домой.',
+    h.story,
     Object.values(h.skills).map(s=>s.name).join('   ·   ')
   ],c=>{
     glow(c,320,121,65,'#78cbff',.23);

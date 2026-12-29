@@ -3,7 +3,7 @@
 // Комнаты подземелья, волны врагов, души с поверженных врагов, портал в следующую комнату.
 // Каждая 5-я комната с боссом.
 //
-// Параметры адреса (для проверки): ?hero=pixie|moon|swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
+// Параметры адреса (для проверки): ?hero=pixie|moon|alchemist|swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
 
 // ---------- Константы ----------
 const VIEW_W = 640, VIEW_H = 360, TILE = 32;
@@ -93,6 +93,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const HEROES = {
   pixie: pixieHero,
   moon: moonHero,
+  alchemist: alchemistHero,
   swamp_spirit: {
     title: 'Болотный дух', monster: true,
     hp: 12, speed: 125,
@@ -190,12 +191,16 @@ function makeActor(kind, x, y, o = {}) {
   };
 }
 const bodyY = a => a.y - 4 * a.scale;
+// У пешего героя ступни совпадают с точкой столкновения, у духов тень ниже.
+const actorY = a => a.y + (FOOT - (HEROES[a.kind]?.feet ?? FOOT)) * a.scale;
+const shadowY = a => a.y + (HEROES[a.kind]?.feet ? FOOT : GROUND) * a.scale;
 const bodyR = a => a.body * a.scale;
 const alive = a => a && !a.dead && !a.spawning && !a.remove;
 const targetsOf = a => (a.team === 'player' ? G.enemies : [G.player]);
 
 const animInfo = a => a.def.animations[a.anim.name];
 function play(a, name, restart = false) {
+  name = HEROES[a.kind]?.animations?.[name] || name;
   if (!a.def.animations[name]) name = a.def.animations['idle'] ? 'idle' : Object.keys(a.def.animations)[0];
   if (a.anim.name === name && !restart) return;
   a.anim.name = name; a.anim.t = 0; a.anim.last = -1;
@@ -508,6 +513,7 @@ function fadeFireball(b) {
 const SKILLS = {
   pixie:pixieSkills,
   moon:moonSkills,
+  alchemist:alchemistSkills,
   swamp_spirit: {
     primary(p) {
       startAction(p, 'slash', { onFrame: f => { if (f === 4) hitCircle(p, 34, -6, 38, 3); } });
@@ -576,13 +582,22 @@ function demoControl(p) {
   }
   if (t) {
     aim = { x: t.x, y: bodyY(t) };
-    const want = p.kind === 'fire_reaper' || p.kind === 'pixie' ? 130 : 50;
+    const want = p.kind === 'alchemist' ? 110 : p.kind === 'fire_reaper' || p.kind === 'pixie' ? 130 : 50;
     const dx = t.x - p.x, dy = t.y - p.y;
     if (bd > want + 20) { ix = dx / bd; iy = dy / bd; }
     else if (bd < want - 30) { ix = -dx / bd; iy = -dy / bd; }
     else if (Math.abs(dy) > 10) iy = Math.sign(dy);
     const aligned = Math.abs(dy) < 25;
-    if (p.cds.super <= 0 && !p.blue && !p.stealth && G.time > 3) w.super = true;
+    if (p.kind === 'alchemist') {
+      // Для броска целимся в клетку под ногами, в том числе у крупного босса.
+      aim.y=t.y+FOOT*(t.scale-1);
+      if (!p.cds.special && p.hp <= p.maxHp-3 && !p.action) w.special=true;
+      else if (!p.cds.secondary && aligned && bd<125) w.secondary=true;
+      else if (!p.cds.super && G.time>3) w.super=true;
+      else if (bd<VIAL_RANGE) w.primary=true;
+      if (p.action?.healing || w.special) { ix=iy=0; aim={x:p.x,y:p.y}; }
+    }
+    else if (p.cds.super <= 0 && !p.blue && !p.stealth && G.time > 3) w.super = true;
     else if (aligned && p.cds.special <= 0 && bd < (p.kind === 'pixie' ? 55 : 170)) w.special = true;
     else if (bd < (p.kind === 'pixie' ? 200 : 70)) w.primary = true;
     else if (p.cds.secondary <= 0 && (p.kind === 'fire_reaper' || (aligned && bd < 100))) w.secondary = true;
@@ -618,6 +633,7 @@ function updatePlayer(p, dt) {
   if (len > 0) { ix /= len; iy /= len; }
   if(!G.run&&p.eclipse>0)p.eclipse-=dt;
   if(p.shine>0)p.shine-=dt;
+  if(p.catalysis>0)p.catalysis-=dt;
   if(G.run)spiritTick(p,dt,ix,iy);
   p.aim = aim;
   const ax = aim.x - p.x, ay = aim.y - bodyY(p);
@@ -766,6 +782,7 @@ function updateEnemy(e, dt) {
 // ---------- Снаряды, души, частицы ----------
 function updateProjectiles(dt) {
   for (const b of G.projectiles) {
+    if (b.vial) { updateVial(b,dt); continue; }
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.t += dt;
     if (b.life <= 0) { b.dead = true; fadeFireball(b); }
     if (Math.random() < dt*15*options.particles && G.particles.length<300) G.particles.push({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-25, 5), life: 0.3, max: 0.3, rgb: b.rgb, size: 2 });
@@ -782,7 +799,10 @@ function updateProjectiles(dt) {
     }
   }
   G.projectiles = G.projectiles.filter(b => !b.dead);
-  for (const fx of G.effects) fx.t += dt;
+  for (const fx of G.effects) {
+    fx.t += dt;
+    if (fx.name==='heal_mist') updateHealingMist(fx);
+  }
   G.effects = G.effects.filter(fx => {
     const a = fx.def.animations[fx.name];
     return fx.t * 1000 < a.frames * a.frame_ms;
@@ -915,22 +935,32 @@ function drawSprite(c, r, x, y, flip, s, alpha, flash, rot = 0) {
 // Анимации «парение анфас/в профиль/со спины/влево» уже нарисованы под своё направление: их не отражаем.
 const noFlip = name => /idle_(front|side|back|left)$/.test(name);
 
+function actorOpacity(a) {
+  if (a.kind!=='alchemist') return 1;
+  if (a.action?.name==='spawn') return Math.min(1,a.anim.t/350);
+  if (a.dead || (G.state==='hall' && hall.phase && a===hall.p))
+    return 1-clamp(a.anim.t/(animInfo(a).frames*animInfo(a).frame_ms),0,1);
+  return 1;
+}
+
 function drawActor(c, a) {
   const f = frameOf(a);
   const r = frameRect(a.def, a.anim.name, f);
-  let alpha = 1;
+  let alpha = actorOpacity(a);
   if (a.anim.name === 'stealth_outline') alpha = 0.9;
   if (a === G.player && a.invuln > 0 && !a.dead && Math.floor(G.time * 14) % 2) alpha *= 0.45;
-  drawSprite(c, r, a.x, a.y, noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
+  if (a.catalysis>0) glow(c,a.x,a.y,48,'#ffad46',.5);
+  drawSprite(c, r, a.x, actorY(a), noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
+  if (a.anim.name==='spray') drawSpray(c,a,f);
 }
 
 function drawShadow(c, a) {
   if (a.stealth > 0 || a.anim.name === 'vanish' || a.anim.name === 'reveal') return;
   const info = animInfo(a);
-  let k = 1;
+  let k = actorOpacity(a);
   if (a.anim.name === 'spawn') k = clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
   if (a.anim.name === 'death') k = 1 - clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
-  const s = a.scale, x = Math.round(a.x), y = Math.round(a.y + GROUND * s);
+  const s = a.scale, x = Math.round(a.x), y = Math.round(shadowY(a));
   c.fillStyle = `rgba(0,0,0,${0.4 * k})`;
   c.beginPath(); c.ellipse(x, y, 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
   if (a.dead) return;
@@ -959,6 +989,7 @@ function drawPortal(c, p) {
 }
 
 function drawProjectile(c, b) {
+  if (b.vial) { drawVial(c,b); return; }
   c.fillStyle = 'rgba(0,0,0,0.3)';
   c.beginPath(); c.ellipse(b.x, b.y + b.gy, b.r, b.r * 0.35, 0, 0, Math.PI * 2); c.fill();
   const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 3);
@@ -1014,7 +1045,7 @@ function drawWorld(c) {
   for (const a of actors) drawShadow(c, a);
 
   const list = [];
-  for (const a of actors) list.push({ y: a.y + GROUND * a.scale, draw: () => drawActor(c, a) });
+  for (const a of actors) list.push({ y: shadowY(a), draw: () => drawActor(c, a) });
   for (const b of G.projectiles) list.push({ y: b.y + b.gy, draw: () => drawProjectile(c, b) });
   for (const fx of G.effects) list.push({ y: fx.y + fx.gy, draw: () => drawEffect(c, fx) });
   for (const s of G.souls) list.push({ y: s.y + 10, draw: () => drawSoul(c, s) });
@@ -1052,7 +1083,7 @@ function drawDebugWorld(c, actors) {
     const flip = noFlip(a.anim.name) ? false : a.flip;
     const left = flip ? a.x - (r.sw - r.px) * s : a.x - r.px * s;
     c.strokeStyle = 'rgba(255,0,255,0.6)';
-    c.strokeRect(Math.round(left) + 0.5, Math.round(a.y - r.py * s) + 0.5, r.sw * s, r.sh * s);
+    c.strokeRect(Math.round(left) + 0.5, Math.round(actorY(a) - r.py * s) + 0.5, r.sw * s, r.sh * s);
     c.strokeStyle = 'rgba(0,255,255,0.8)';
     c.beginPath(); c.arc(a.x, bodyY(a), bodyR(a), 0, Math.PI * 2); c.stroke();
     c.strokeStyle = 'rgba(0,255,0,0.8)';
@@ -1131,6 +1162,7 @@ function drawHUD(c) {
   });
   // таймер суперспособности
   const superT = p.blue ? { v: p.blueT / 6, rgb: [110, 180, 255], label: 'Синее пламя ×1,5' }
+    : p.catalysis > 0 ? { v: p.catalysis / CATALYSIS, rgb: [255, 196, 80], label: 'Катализ · урон и радиус реагента ×1,5' }
     : p.stealth > 0 ? { v: p.stealth / 5, rgb: [143, 247, 255], label: 'Невидим' }
     : p.shine > 0 ? { v: p.shine / 6, rgb: [120, 245, 245], label: 'Сияние: три искры' } : null;
   if (superT) {
@@ -1176,14 +1208,17 @@ function drawCrosshair(c) {
   c.fillRect(x, y, 1, 1);
 }
 
-function cardRect(i) { return { x: 20 + i * 320, y: 56, w: 280, h: 270 }; }
+function cardRect(i) {
+  const step=VIEW_W/HERO_KINDS.length;
+  return {x:Math.round(i*step)+8,y:56,w:Math.floor(step)-16,h:270};
+}
 
 function drawSelect(c) {
   const g = c.createLinearGradient(0, 0, 0, VIEW_H);
   g.addColorStop(0, '#120f1d'); g.addColorStop(1, '#07060b');
   c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H);
   text(c, 'SOUL HUNTING', VIEW_W / 2, 22, { size: 20, bold: true, align: 'center', color: '#8ff7ff' });
-  text(c, 'Выбери духа', VIEW_W / 2, 42, { size: 10, align: 'center', color: '#a59fc0' });
+  text(c, 'Выбери героя', VIEW_W / 2, 42, { size: 10, align: 'center', color: '#a59fc0' });
 
   G.cards.forEach((card, i) => {
     const r = cardRect(i), hero = HEROES[card.kind], def = SPR[card.kind];
@@ -1201,16 +1236,17 @@ function drawSelect(c) {
     const f = info.loop ? Math.floor(card.t * 1000 / info.frame_ms) % info.frames
       : Math.min(Math.floor(card.t * 1000 / info.frame_ms), info.frames - 1);
     const fr = frameRect(def, name, f);
-    // обычные кадры ×2, широкие (меч-бумеранг, волна) ×1, чтобы влезли в карточку
-    const wide = !!info.wideImg, s = wide ? 1 : 2;
-    const px = r.x + (wide ? 70 : 140), py = r.y + (wide ? 75 : 64);
+    // Для длинного замаха и облака оставляем место внутри карточки.
+    const s = hero.previewScale?.[name] || 2;
+    const px = r.x + (name==='spray' ? 45 : r.w/2), py = r.y + 84;
     c.save();
     c.beginPath(); c.rect(r.x + 1, r.y + 1, r.w - 2, 168); c.clip();
     c.fillStyle = 'rgba(0,0,0,0.35)';
-    c.beginPath(); c.ellipse(px, py + GROUND * s, 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(px, py + Math.min(76,(hero.feet || GROUND)*s), 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
     drawSprite(c, fr, px, py, false, s, 1, false);
+    if (name==='spray') drawSprite(c,frameRect(def,'spray_mist',f),px+80*s,py,false,s,1,false);
     c.restore();
-    text(c, `${name}  ·  кадр ${f}/${info.frames - 1}${wide ? '  ·  ×1' : '  ·  ×2'}`, r.x + r.w / 2, r.y + 176, { size: 8, align: 'center', color: '#6d6788', outline: false });
+    text(c, `${name}  ·  кадр ${f}/${info.frames - 1}  ·  ×${s}`, r.x + r.w / 2, r.y + 176, { size: 8, align: 'center', color: '#6d6788', outline: false });
 
     text(c, `${i + 1}. ${hero.title}`, r.x + 14, r.y + 194, { size: 13, bold: true, color: hover ? '#8ff7ff' : '#e6e1f5', outline: false });
     let y = r.y + 214;
@@ -1220,7 +1256,7 @@ function drawSelect(c) {
       y += 13;
     }
   });
-  text(c, 'Нажми 1 или 2 либо кликни по карточке · WASD ходить, мышь целиться', VIEW_W / 2, VIEW_H - 14, { size: 9, align: 'center', color: '#6d6788' });
+  text(c, 'Нажми 1–'+HERO_KINDS.length+' или кликни по карточке · WASD ходить, мышь целиться', VIEW_W / 2, VIEW_H - 14, { size: 9, align: 'center', color: '#6d6788' });
 }
 
 function drawUI(c) {
@@ -1290,8 +1326,8 @@ function onKey(code) {
     return;
   }
   if (G.state === 'select') {
-    const i = { Digit1: 0, Digit2: 1, Numpad1: 0, Numpad2: 1 }[code];
-    if (i !== undefined && HERO_KINDS[i]) startGame(HERO_KINDS[i]);
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+    if (digit && HERO_KINDS[digit[1]-1]) startGame(HERO_KINDS[digit[1]-1]);
     return;
   }
   if (code === 'F1') G.debug = !G.debug;
