@@ -22,10 +22,10 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     await key('ArrowDown');await key('ArrowDown');await key('Enter');
     assert.equal(await p.evaluate(()=>options.detail),false);
     await key('Escape');await key('Enter');await state('hall');
-    await p.keyboard.down('ArrowRight');
-    // Останавливаем героя в том же кадре: на загруженной машине он успевал пройти мимо арки.
-    await p.waitForFunction(()=>hall.p.x>425&&(keys.clear(),true));
-    await p.keyboard.up('ArrowRight');
+    await p.keyboard.down('ArrowUp'); // из круга к воротам, мимо верхней свечи
+    // Останавливаем героя в том же кадре: на загруженной машине он успевал пройти мимо цели.
+    await p.waitForFunction(()=>hall.p.y<75&&(keys.clear(),true));
+    await p.keyboard.up('ArrowUp');
     await key('f');
     assert.equal(await p.evaluate(()=>page.title),'Врата прилива');
     for(let i=0;i<4;i++)await key('ArrowDown');
@@ -125,7 +125,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       const bank=profile.bank;
       finishRun(true);check(bank===profile.bank,'duplicate reward');
       page.rows[0][1]();frames(90);
-      hall.p.y=215;hallAction();page.rows[0][1]();closePage();
+      hallAction();page.rows[0][1]();closePage(); // герой возвращается прямо в круг
       check(profile.ranks.swamp_spirit===1&&profile.bank===bank-4,'rank');
       const moon=hall.residents.find(n=>n.kind==='moon');
       hall.p.x=moon.x;hall.p.y=moon.y+32;hallAction();page.rows[0][1]();frames(120);
@@ -141,7 +141,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.deepEqual(await p.evaluate(()=>[profile.bank,profile.hero,options.detail]),[result.bank,'moon',false]);
     await key('Enter');await state('hall');
     await p.evaluate(()=>{
-      hall.p.x=420;hallAction();page.rows[4][1]();
+      hall.p.x=gate.x;hall.p.y=gate.y;hallAction();page.rows[4][1]();
       for(let i=0;i<155;i++)update(1/60);
       G.soulsCount=5;kill(G.player);
     });

@@ -145,10 +145,10 @@ function powerHud(c){
   for(let i=0;i<G.run.fragments.length;i++)label(c,fragments[G.run.fragments[i]][0],17,80+i*13,9,frost,'Segoe UI','left');
 }
 function restoreHall(){
-  profile.bank-=12;profile.hearth=1;save();throneMenu();
+  profile.bank-=12;profile.hearth=1;save();cauldronMenu();
 }
 function forge(){
   const k=profile.hero;
   profile.blades ||= {};
-  profile.bank-=8; profile.blades[k]=(profile.blades[k]||0)+1;save();throneMenu();
+  profile.bank-=8; profile.blades[k]=(profile.blades[k]||0)+1;save();armoryMenu();
 }

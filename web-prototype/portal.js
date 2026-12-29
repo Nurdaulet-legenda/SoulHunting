@@ -29,46 +29,34 @@ function pullIntoGate(dt){
   a.t+=dt;
   const k=Math.min(1,a.t/.85)**2;
   p.x=a.x+(gate.x-a.x)*k;
-  p.y=a.y+(gate.y-13-a.y)*k-Math.sin(k*Math.PI)*21;
-  p.scale=1-k; tickAnim(p,dt);
+  p.y=a.y+(gate.y-a.y)*k-Math.sin(k*Math.PI)*9;
+  p.scale=HERO_SIZE*(1-k); tickAnim(p,dt);
   if(k===1&&!G.fadeDir)transition(()=>{
     G.run={...a.plan,end:a.plan.route?3:5,rooms:{},kills:0,types:{},fragments:[],visited:[],cleared:[]};
     startGame(profile.hero);
     if(profile.rune==='river')G.player.energy=Math.min(8,G.player.energy+2);
   });
 }
+// Ворота нарисованы на фоне. Здесь только свет прилива за решёткой.
 function drawGate(c,t,near){
-  const k=hall.travel?1+hall.travel.t:near?1:.52;
-  c.save();c.translate(gate.x,gate.y-55);
-  mist(c,0,56,66,10,.65);
-  glow(c,0,0,87,'#25ffe4',k*.68);
-  c.scale(.72,1);
-  const g=c.createRadialGradient(0,0,1,0,0,46);
-  g.addColorStop(0,'#040724');g.addColorStop(.58,'#0d3263');g.addColorStop(.87,'#17878a');g.addColorStop(1,'#c5ffff');
-  c.fillStyle=g;c.beginPath();c.arc(0,0,46,0,7);c.fill();
-  for(let i=0;i<24;i++){
-    c.rotate(Math.PI/12);
-    c.lineWidth=10;c.strokeStyle=['#182039','#242942','#304059'][i%3];
-    c.beginPath();c.arc(0,0,51,0,.245);c.stroke();
-    c.lineWidth=1;c.strokeStyle='#8792aa';c.beginPath();c.arc(0,0,56,0,.24);c.stroke();
-    if(i%3===0)gem(c,0,-54,8,'#67788d');
+  const go=hall.travel?Math.min(1,hall.travel.t/.85):0,k=go?1:near?.85:.4;
+  c.save();c.globalCompositeOperation='lighter';
+  glow(c,320,14,15,'#5cf6ff',.35+.3*k+.12*Math.sin(t*3));
+  mist(c,320,61,44,7,.35*k+go*.5);
+  c.beginPath();c.moveTo(297,57.5);c.lineTo(297,38);
+  c.ellipse(320,38,23,17,0,Math.PI,Math.PI*2);c.lineTo(343,57.5);c.closePath();c.clip();
+  glow(c,320,40,34,'#1fd8d0',k*.75);
+  c.lineWidth=1.2;
+  for(let i=0;i<9;i++){
+    c.save();c.translate(320,40);c.scale(1,.8);c.rotate(t*(.5+i*.05)+i*2);
+    c.globalAlpha=k*(.3+.2*Math.cos(i+t));c.strokeStyle=i%2?'#77fff5':'#4ac2e4';
+    c.beginPath();c.arc(0,0,3+2.6*i,0,1.1+Math.cos(i)*.6);c.stroke();c.restore();
   }
-  for(let i=0;i<14;i++){
-    c.save();c.rotate(t*(.33+i*.013)+i*2);
-    c.strokeStyle=i%2?'#77fff589':'#4ac2e4aa';
-    c.beginPath();c.arc(0,0,13+2.35*i,0,.65+Math.cos(i)*.52);c.stroke();
-    c.restore();
+  for(let i=0;i<9*options.particles;i++){
+    const u=(i*.323+t*.35)%1;
+    c.globalAlpha=k*(1-u);gem(c,299+(i*17.3)%42,57-u*36,2.4);
   }
-  c.save();c.rotate(-t*.27);
-  for(const ch of 'ᚢᚱᛟᚦᚨᚹᛞᛗᚷᛚᚠᛏᚾᛜᛒᚲ'){
-    c.rotate(Math.PI/8);label(c,ch,0,-51,8,frost,'Segoe UI Symbol');
-  }
-  c.restore();
-  for(let i=0;i<15*options.particles;i++){
-    const u=(i*.323+t*.44)%1, angle=i+t*2.7;
-    gem(c,Math.cos(angle)*u*46,Math.sin(angle)*u*46,3*u);
-  }
-  glow(c,0,0,34,'#80ffff',k*.44);
+  c.globalAlpha=go*.85;c.fillStyle='#bafff6';c.fillRect(296,20,48,38);
   c.restore();
 }
 function finishRun(won){
@@ -86,13 +74,13 @@ function finishRun(won){
   save();
   G.state='over';
   openPage(won?'Имена возвращены':'Тьма забрала тебя',[
-    ['В тронный зал',()=>{closePage();transition(enterHall)}]
+    ['В зал душ',()=>{closePage();transition(enterHall)}]
   ],null,[
     routes[r.route]+'   ·   '+modes[r.difficulty],
     HEROES[G.hero].title+'   ·   Комната '+G.roomNo,
     'Побеждено духов   '+r.kills,
     'Душ в зале   +'+kept+'     ·     Всего   '+profile.bank,
     won?(profile.wins===1?'В зале тебя ждёт Лунный странник.':'Обет исполнен.'):'После гибели сохраняется половина душ.',
-    'Подойди к престолу, чтобы усилить духа.'
+    'Встань в круг душ, чтобы укрепить духа.'
   ]);
 }
