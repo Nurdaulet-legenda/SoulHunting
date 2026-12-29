@@ -28,8 +28,8 @@ internal static class SmokeTest
         await Check("!G.error && !saveWarning && page.rows.length===6");
         if (resume)
         {
-            await Check("profile?.hero==='fire_reaper' && page.index===0 && options.detail===false");
-            await Check("pageKey('Enter');for(let i=0;i<120;i++)update(1/60);G.state==='hall' && hall.p.kind==='fire_reaper'");
+            await Check("profile?.hero==='moon' && page.index===0 && options.detail===false");
+            await Check("pageKey('Enter');for(let i=0;i<120;i++)update(1/60);G.state==='hall' && hall.p.kind==='moon'");
             await Capture("hall");
             return "PASS: profile and settings restored after exit";
         }
@@ -41,7 +41,7 @@ internal static class SmokeTest
         await Check("dispatchEvent(new KeyboardEvent('keydown',{code:'F11'}));true");
         await Task.Delay(400);
         if (window.FormBorderStyle == FormBorderStyle.None) throw new Exception("window restore failed");
-        await Check("options.detail=false;profile=fresh();profile.hero='fire_reaper';save();!saveWarning");
+        await Check("options.detail=false;profile=fresh();profile.hero='moon';save();!saveWarning");
         return "PASS: menu, assets, fullscreen, window restore, save";
     }
 }

@@ -23,7 +23,7 @@
     <EmbeddedResource Include="../web-prototype/index.html;../web-prototype/*.js"
                       Exclude="../web-prototype/editor.js;../web-prototype/map-photo.js;../web-prototype/build-sprites.js"
                       LogicalName="web-prototype/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../art/scenes/*.png;../art/tiles/tileset.png;../art/sprites/*/*.png">
+    <EmbeddedResource Include="../art/scenes/*.png;../art/tiles/tileset.png;../art/sprites128/*/*.png">
       <LogicalName>%(Identity)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

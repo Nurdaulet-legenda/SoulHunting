@@ -22,7 +22,7 @@ const path=require('node:path');
     await shot('hall-enter');
     const log=await p.evaluate(()=>{
       const out=[],check=(x,msg)=>{if(!x)throw Error(msg);out.push(msg)};
-      check(hall.residents.length===2,'двое свободных духов в зале');
+      check(hall.residents.map(n=>n.kind).join()==='moon','в зале только герои, монстров нет');
       const place=(x,y)=>{hall.p.x=x;hall.p.y=y};
       // Все места, куда можно встать, находим самим движением: по шагу в четыре стороны.
       const steps={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},seen=new Map(),queue=[[circle.x,circle.y]];
@@ -59,7 +59,7 @@ const path=require('node:path');
         check(profile.bank===bank,name+': осталось душ '+bank);
       };
       buy('Круг душ',96);buy('Оружейная',88);buy('Котёл',76);
-      check(profile.ranks.swamp_spirit===1&&profile.blades.swamp_spirit===1&&profile.hearth===1,'ранг, закалка и котёл сохранены');
+      check(profile.ranks.pixie===1&&profile.blades.pixie===1&&profile.hearth===1,'ранг, закалка и котёл сохранены');
       const s=spots.find(n=>n.name==='Котёл');s.use();
       check(!page.rows[0][1]&&s.hint==='Котёл пробуждён','котёл нельзя купить дважды');closePage();
       profile.bank=0;circleMenu();check(!page.rows[0][1],'без душ улучшение закрыто');closePage();
@@ -67,7 +67,7 @@ const path=require('node:path');
       return out;
     });
     const at=(x,y)=>p.evaluate(([x,y])=>{closePage();hall.p.x=x;hall.p.y=y;hall.moved=true;hall.time=9;for(let i=0;i<20;i++)update(1/60)},[x,y]);
-    for(const [name,x,y] of [['circle',320,180],['gate',320,66],['armory',548,76],['alchemy',96,76],['cauldron',114,300],['spirit',490,216]]){
+    for(const [name,x,y] of [['circle',320,180],['gate',320,66],['armory',548,76],['alchemy',96,76],['cauldron',114,300],['spirit',455,311]]){
       await at(x,y);await p.waitForTimeout(60);await shot('hall-'+name);
     }
     await p.evaluate(()=>armoryMenu());await p.waitForTimeout(300);await shot('hall-menu');
@@ -75,14 +75,14 @@ const path=require('node:path');
     await p.evaluate(()=>{hall.pulse=.7});await p.waitForTimeout(30);await shot('hall-pulse');
     const ms=await p.evaluate(()=>{const t=performance.now();for(let i=0;i<120;i++)render();return (performance.now()-t)/120});
     // Смена облика и вход в портал настоящими клавишами
-    await at(490,214);await p.keyboard.press('f');await p.keyboard.press('Enter');
-    await p.waitForFunction(()=>profile.hero==='fire_reaper'&&!hall.phase);
+    await at(455,311);await p.keyboard.press('f');await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>profile.hero==='moon'&&!hall.phase);
     await at(320,70);await p.keyboard.press('f');
     assert.equal(await p.evaluate(()=>page.title),'Врата прилива');
     await p.evaluate(()=>page.rows[4][1]());
     await p.waitForFunction(()=>hall.travel?.t>.5);await shot('hall-travel');
     await p.waitForFunction(()=>G.state==='play'&&!G.fadeDir);
-    assert.equal(await p.evaluate(()=>G.hero+G.player.scale+(G.player.energy>=3)),'fire_reaper1true');
+    assert.equal(await p.evaluate(()=>G.hero+G.player.scale+(G.player.energy>=3)),'moon1true');
     assert.deepEqual(errors,[]);
     console.log(log.map(s=>'✓ '+s).join('\n'));
     console.log('PASS · зал, проверок: '+log.length+', кадр зала '+ms.toFixed(1)+' мс');

@@ -1,0 +1,324 @@
+{
+  "frame_size": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    64
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 105,
+      "loop": true,
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    "fly": {
+      "row": 1,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 70,
+      "loop": true,
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    "toll": {
+      "row": 2,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 85,
+      "loop": false,
+      "events": {
+        "ring": [
+          8
+        ]
+      },
+      "pivots": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          59,
+          64
+        ],
+        [
+          60,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    },
+    "swing": {
+      "row": 3,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 60,
+      "loop": false,
+      "events": {
+        "hit": 8
+      },
+      "pivot": [
+        61,
+        64
+      ]
+    },
+    "crack": {
+      "row": 4,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 80,
+      "loop": false,
+      "pivots": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          59
+        ],
+        [
+          64,
+          61
+        ]
+      ]
+    },
+    "spawn": {
+      "row": 5,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 80,
+      "loop": false,
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    "death": {
+      "row": 6,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 100,
+      "loop": false,
+      "pivot": [
+        63,
+        64
+      ]
+    },
+    "broken_idle": {
+      "row": 7,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 90,
+      "loop": true,
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    "broken_fly": {
+      "row": 8,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 60,
+      "loop": true,
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    "broken_toll": {
+      "row": 9,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 75,
+      "loop": false,
+      "events": {
+        "ring": [
+          8,
+          12
+        ]
+      },
+      "pivots": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          59,
+          64
+        ],
+        [
+          62,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          59,
+          64
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    },
+    "broken_swing": {
+      "row": 10,
+      "frames": 15,
+      "frames_per_row": 15,
+      "frame_ms": 54,
+      "loop": false,
+      "events": {
+        "hit": 8
+      },
+      "pivot": [
+        61,
+        64
+      ]
+    }
+  }
+}

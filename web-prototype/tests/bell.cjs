@@ -24,7 +24,7 @@ const path=require('node:path');
       const run=(route=0)=>{
         closePage();G.fade=G.fadeDir=0;profile=fresh();
         G.run={route,difficulty:1,vow:0,gear:0,end:route?3:5,rooms:{},kills:0,types:{},fragments:[],visited:[],cleared:[]};
-        startGame('swamp_spirit');startRoom(3);
+        startGame('pixie');startRoom(3);
         G.player.spawning=false;G.player.action=null;
       };
       const step=(n,each)=>{for(let i=0;i<n;i++){each?.(i);update(1/60)}};

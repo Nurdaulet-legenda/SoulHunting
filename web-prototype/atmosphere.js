@@ -47,9 +47,9 @@ function night(c){
   const x=413+depth*1.5;
   glow(c,x,216,72,'#99fffa',.39);
   mist(c,x,279,40,5,.46);
-  const a=SPR.swamp_spirit.animations.idle;
-  drawSprite(c,frameRect(SPR.swamp_spirit,'idle',Math.floor(t*1000/a.frame_ms)%a.frames),
-    x,211+Math.sin(t*2)*3,false,1.35,1,false);
+  const a=SPR.pixie.animations.idle;
+  drawSprite(c,frameRect(SPR.pixie,'idle',Math.floor(t*1000/a.frame_ms)%a.frames),
+    x,219+Math.sin(t*2)*3,false,1.6,1,false);
   if(options.particles) for(let i=0;i<6;i++) {
     const u=(i*.164+t*.049)%1, px=296+i*54+Math.cos(t+i)*13+depth*2, py=325-158*u;
     c.globalAlpha=Math.sin(u*Math.PI);

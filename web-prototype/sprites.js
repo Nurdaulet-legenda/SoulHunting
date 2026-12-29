@@ -1,15 +1,15 @@
-// Создано build-sprites.js из art/sprites/*/sheet.json. Не редактировать вручную.
+// Создано build-sprites.js из art/sprites128/*/sheet.json. Не редактировать вручную.
 window.SPRITES = {
   "bell_ringer": {
-    "base": "../art/sprites/bell_ringer/",
-    "sheet": "../art/sprites/bell_ringer/sheet.png",
+    "base": "../art/sprites128/bell_ringer/",
+    "sheet": "../art/sprites128/bell_ringer/sheet.png",
     "frame_size": [
-      144,
-      144
+      128,
+      128
     ],
     "pivot": [
-      72,
-      72
+      64,
+      64
     ],
     "animations": {
       "idle": {
@@ -17,14 +17,22 @@ window.SPRITES = {
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 105,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fly": {
         "row": 1,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 70,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "toll": {
         "row": 2,
@@ -36,7 +44,69 @@ window.SPRITES = {
           "ring": [
             8
           ]
-        }
+        },
+        "pivots": [
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            59,
+            64
+          ],
+          [
+            60,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ]
+        ]
       },
       "swing": {
         "row": 3,
@@ -46,42 +116,124 @@ window.SPRITES = {
         "loop": false,
         "events": {
           "hit": 8
-        }
+        },
+        "pivot": [
+          61,
+          64
+        ]
       },
       "crack": {
         "row": 4,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 80,
-        "loop": false
+        "loop": false,
+        "pivots": [
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            59
+          ],
+          [
+            64,
+            61
+          ]
+        ]
       },
       "spawn": {
         "row": 5,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 80,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "death": {
         "row": 6,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 100,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          63,
+          64
+        ]
       },
       "broken_idle": {
         "row": 7,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 90,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "broken_fly": {
         "row": 8,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 60,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "broken_toll": {
         "row": 9,
@@ -94,7 +246,69 @@ window.SPRITES = {
             8,
             12
           ]
-        }
+        },
+        "pivots": [
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            59,
+            64
+          ],
+          [
+            62,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            59,
+            64
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            64,
+            64
+          ]
+        ]
       },
       "broken_swing": {
         "row": 10,
@@ -104,87 +318,135 @@ window.SPRITES = {
         "loop": false,
         "events": {
           "hit": 8
-        }
+        },
+        "pivot": [
+          61,
+          64
+        ]
       }
     }
   },
   "fire_reaper": {
-    "base": "../art/sprites/fire_reaper/",
-    "sheet": "../art/sprites/fire_reaper/sheet.png",
+    "base": "../art/sprites128/fire_reaper/",
+    "sheet": "../art/sprites128/fire_reaper/sheet.png",
     "frame_size": [
-      144,
-      144
+      128,
+      128
     ],
     "pivot": [
-      72,
-      72
+      64,
+      64
     ],
     "animations": {
       "idle": {
         "row": 0,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fly": {
         "row": 1,
         "frames": 8,
         "loop": true,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "scythe": {
         "row": 2,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fireball": {
         "row": 3,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          63,
+          64
+        ]
       },
       "hurt": {
         "row": 4,
         "frames": 8,
         "loop": false,
-        "frame_ms": 70
+        "frame_ms": 70,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_front": {
         "row": 5,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_side": {
         "row": 6,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_back": {
         "row": 7,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_left": {
         "row": 8,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "spawn": {
         "row": 9,
         "frames": 8,
         "loop": false,
-        "frame_ms": 120
+        "frame_ms": 120,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "death": {
         "row": 10,
         "frames": 8,
         "loop": false,
-        "frame_ms": 150
+        "frame_ms": 150,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "flame_wave": {
         "row": 11,
@@ -200,48 +462,76 @@ window.SPRITES = {
         "wide_sheet": "flame_wave_wide.png",
         "wide_frame_size": [
           256,
-          144
+          128
         ],
         "wide_pivot": [
           72,
-          72
+          64
+        ],
+        "pivot": [
+          64,
+          64
         ]
       },
       "ignite": {
         "row": 13,
         "frames": 8,
         "loop": false,
-        "frame_ms": 95
+        "frame_ms": 95,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "cooldown": {
         "row": 14,
         "frames": 8,
         "loop": false,
-        "frame_ms": 95
+        "frame_ms": 95,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_idle": {
         "row": 15,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_fly": {
         "row": 16,
         "frames": 8,
         "loop": true,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_scythe": {
         "row": 17,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_fireball": {
         "row": 18,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          61,
+          64
+        ]
       },
       "blue_flame_wave": {
         "row": 19,
@@ -257,42 +547,66 @@ window.SPRITES = {
         "wide_sheet": "blue_flame_wave_wide.png",
         "wide_frame_size": [
           256,
-          144
+          128
         ],
         "wide_pivot": [
           72,
-          72
+          64
+        ],
+        "pivot": [
+          64,
+          64
         ]
       },
       "blue_hurt": {
         "row": 21,
         "frames": 8,
         "loop": false,
-        "frame_ms": 70
+        "frame_ms": 70,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_idle_front": {
         "row": 22,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_idle_side": {
         "row": 23,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_idle_back": {
         "row": 24,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blue_idle_left": {
         "row": 25,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fireball_cast": {
         "image": "fireball_cast.png",
@@ -306,6 +620,10 @@ window.SPRITES = {
         "release_offset": [
           50,
           -1
+        ],
+        "pivot": [
+          64,
+          64
         ]
       },
       "fireball_fly": {
@@ -352,6 +670,10 @@ window.SPRITES = {
         "release_offset": [
           50,
           -1
+        ],
+        "pivot": [
+          64,
+          64
         ]
       },
       "blue_fireball_fly": {
@@ -389,15 +711,15 @@ window.SPRITES = {
     }
   },
   "moon": {
-    "base": "../art/sprites/moon/",
-    "sheet": "../art/sprites/moon/sheet.png",
+    "base": "../art/sprites128/moon/",
+    "sheet": "../art/sprites128/moon/sheet.png",
     "frame_size": [
-      144,
-      144
+      128,
+      128
     ],
     "pivot": [
-      72,
-      72
+      64,
+      64
     ],
     "animations": {
       "idle": {
@@ -405,150 +727,347 @@ window.SPRITES = {
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 102,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fly": {
         "row": 1,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 65,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "cut": {
         "row": 2,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 33,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "blink": {
         "row": 3,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 39,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "orbit": {
         "row": 4,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 60,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "eclipse": {
         "row": 5,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 65,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          68
+        ]
       },
       "hurt": {
         "row": 6,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 36,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "spawn": {
         "row": 7,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 62,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "death": {
         "row": 8,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 72,
-        "loop": false
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "watch": {
         "row": 9,
         "frames": 15,
         "frames_per_row": 15,
         "frame_ms": 110,
-        "loop": true
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
+      }
+    }
+  },
+  "pixie": {
+    "base": "../art/sprites128/pixie/",
+    "sheet": "../art/sprites128/pixie/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      64,
+      64
+    ],
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 16,
+        "frames_per_row": 16,
+        "frame_ms": 110,
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "fly": {
+        "row": 1,
+        "frames": 8,
+        "frames_per_row": 16,
+        "frame_ms": 90,
+        "loop": true,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "spawn": {
+        "row": 2,
+        "frames": 16,
+        "frames_per_row": 16,
+        "frame_ms": 80,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "death": {
+        "row": 3,
+        "frames": 16,
+        "frames_per_row": 16,
+        "frame_ms": 70,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 4,
+        "frames_per_row": 16,
+        "frame_ms": 70,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "spark": {
+        "row": 5,
+        "frames": 8,
+        "frames_per_row": 16,
+        "frame_ms": 45,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "comet": {
+        "row": 6,
+        "frames": 8,
+        "frames_per_row": 16,
+        "frame_ms": 45,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "nova": {
+        "row": 7,
+        "frames": 16,
+        "frames_per_row": 16,
+        "frame_ms": 50,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
+      },
+      "shine": {
+        "row": 8,
+        "frames": 8,
+        "frames_per_row": 16,
+        "frame_ms": 70,
+        "loop": false,
+        "pivot": [
+          64,
+          64
+        ]
       }
     }
   },
   "swamp_spirit": {
-    "base": "../art/sprites/swamp_spirit/",
-    "sheet": "../art/sprites/swamp_spirit/sheet.png",
+    "base": "../art/sprites128/swamp_spirit/",
+    "sheet": "../art/sprites128/swamp_spirit/sheet.png",
     "frame_size": [
-      144,
-      144
+      128,
+      128
     ],
     "pivot": [
-      72,
-      72
+      64,
+      64
     ],
     "animations": {
       "idle": {
         "row": 0,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "fly": {
         "row": 1,
         "frames": 8,
         "loop": true,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "slash": {
         "row": 2,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          63,
+          64
+        ]
       },
       "thrust": {
         "row": 3,
         "frames": 8,
         "loop": false,
-        "frame_ms": 90
+        "frame_ms": 90,
+        "pivot": [
+          60,
+          64
+        ]
       },
       "hurt": {
         "row": 4,
         "frames": 8,
         "loop": false,
-        "frame_ms": 70
+        "frame_ms": 70,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_front": {
         "row": 5,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_side": {
         "row": 6,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_back": {
         "row": 7,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "idle_left": {
         "row": 8,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "spawn": {
         "row": 9,
         "frames": 8,
         "loop": false,
-        "frame_ms": 120
+        "frame_ms": 120,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "death": {
         "row": 10,
         "frames": 8,
         "loop": false,
-        "frame_ms": 150
+        "frame_ms": 150,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "sword_return": {
         "row": 11,
@@ -565,36 +1084,56 @@ window.SPRITES = {
         "wide_sheet": "sword_return_wide.png",
         "wide_frame_size": [
           256,
-          144
+          128
         ],
         "wide_pivot": [
           72,
-          72
+          64
+        ],
+        "pivot": [
+          58,
+          64
         ]
       },
       "vanish": {
         "row": 13,
         "frames": 8,
         "loop": false,
-        "frame_ms": 95
+        "frame_ms": 95,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "invisible": {
         "row": 14,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          72,
+          72
+        ]
       },
       "reveal": {
         "row": 15,
         "frames": 8,
         "loop": false,
-        "frame_ms": 95
+        "frame_ms": 95,
+        "pivot": [
+          64,
+          64
+        ]
       },
       "stealth_outline": {
         "row": 16,
         "frames": 8,
         "loop": true,
-        "frame_ms": 130
+        "frame_ms": 130,
+        "pivot": [
+          64,
+          64
+        ]
       }
     }
   }

@@ -12,7 +12,7 @@ const spots=[gate,circle,
 ];
 const candles=[[320,115],[268,137],[372,138],[249,181],[390,181],[266,224],[372,224],[319,249]];
 const corners=[{x:108,y:292,side:-1},{x:532,y:288,side:1}]; // книги с котлом слева, книги с глобусом справа
-const homes={swamp_spirit:[150,190],fire_reaper:[490,190],moon:[455,285]};
+const homes={pixie:[490,190],moon:[455,285]};
 const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inhabitant(kind,x,y){
   const a=makeActor(kind,x,y,{scale:HERO_SIZE});
@@ -36,17 +36,17 @@ function hallTarget(){
     .sort((a,b)=>distanceTo(p,a)-distanceTo(p,b))[0];
 }
 function talk(npc){
-  const moon=npc.kind==='moon',fire=npc.kind==='fire_reaper';
+  const moon=npc.kind==='moon';
   openPage(HEROES[npc.kind].title,[
     ['Принять облик',()=>{
       closePage();hall.phase=.95;hall.chosen=npc;
       startAction(hall.p,'death');
     }],['Оставить духа',closePage]
   ],closePage,[
-    moon?'«Я искал в воде полумесяц. Нашёл свой серп.»':fire?'«Когда пал двор, от него осталась горсть углей.»':'«Я помню каждого, кто не вернулся с переправы.»',
-    moon?'«Он возвращается, даже когда луна уходит.»':fire?'«Один я держу в руке. Остальные спрятаны под водой.»':'«На дне до сих пор звонит их колокол.»','',
+    moon?'«Я искал в воде полумесяц. Нашёл свой серп.»':'«Я свечу, чтобы души не заблудились в тумане.»',
+    moon?'«Он возвращается, даже когда луна уходит.»':'«Возьми мой огонёк. Вместе не страшно.»','',
     Object.values(HEROES[npc.kind].skills).map(s=>s.name).join('   ·   '),
-    moon?'Шаг к курсору. Затмение на пять секунд замедляет противников.':fire?'Огненный шар летит к курсору. Синее пламя усиливает урон.':'Атакуй из невидимости, чтобы нанести двойной урон.'
+    moon?'Шаг к курсору. Затмение на пять секунд замедляет противников.':'Искры летят к курсору. Во время вспышки удары проходят мимо.'
   ]);
 }
 function runes(){
@@ -150,14 +150,11 @@ function updateResident(npc,p,dt){
     if(npc.timer<=0){
       npc.timer=rand(2.3,4.7);
       npc.goal=npc.home+rand(-28,28);
-      const action=npc.kind==='moon'?'watch':pick(npc.kind==='fire_reaper'?['scythe','fireball_cast','idle_front']:['vanish','slash','idle_front']);
-      if(action==='idle_front'||action==='watch')play(npc,action);
-      else startAction(npc,action,{onEnd:()=>{
-        if(action==='vanish')startAction(npc,'reveal');
-      }});
+      if(npc.kind==='moon')play(npc,'watch');
+      else startAction(npc,pick(['spark','shine','nova']));
     }else if(Math.abs(npc.goal-npc.x)>1){
       npc.flip=npc.goal<npc.x;npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
-    }else if(!['idle_front','watch'].includes(npc.anim.name))play(npc,'idle');
+    }else if(npc.anim.name!=='watch')play(npc,'idle');
   }
   tickAnim(npc,dt);
 }
@@ -205,7 +202,7 @@ function drawHall(c){
   for(const a of [...residents,p].sort((a,b)=>a.y-b.y)){
     const sy=a.y-36*HERO_SIZE+Math.sin(t*2+a.home)*2, scale=a.scale;
     mist(c,a.x,a.y,20,5,.32);
-    glow(c,a.x,sy,30,a.kind==='swamp_spirit'?'#67e8d4':'#ff7842',.28);
+    glow(c,a.x,sy,30,a.kind==='moon'?'#a99bff':'#8ff4ff',.28);
     const frame=frameRect(a.def,a.anim.name,frameOf(a));
     drawSprite(c,frame,a.x,sy,a.flip,scale,1,false);
     if(a===p&&!hall.travel)gem(c,a.x,sy-31,5);

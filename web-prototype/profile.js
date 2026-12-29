@@ -1,14 +1,29 @@
 'use strict';
 const SAVE_KEY = 'soul-hunting.unit.1';
 const defaults = { detail:true, shake:true, particles:2, fps:false, resolution:0, en:false, bindings:{} };
-const fresh = () => ({ hero:'swamp_spirit', bank:0, wins:0, runs:0, ranks:{}, hearth:0, checkpoint:false });
+const fresh = () => ({ hero:'pixie', bank:0, wins:0, runs:0, ranks:{}, hearth:0, checkpoint:false });
+// Болотный дух и Жнец стали монстрами. Лучшие ранг и закалка переходят к Pixie, остальное возвращается душами.
+function withPixie(p){
+  const old=['swamp_spirit','fire_reaper'];
+  if(old.includes(p.hero))p.hero='pixie';
+  for(const [levels,price] of [[p.ranks,r=>4+3*r],[p.blades,()=>8]]){
+    if(!levels)continue;
+    const [best,rest]=old.map(k=>levels[k]||0).sort((a,b)=>b-a);
+    for(const k of old)delete levels[k];
+    for(let r=0;r<rest;r++)p.bank+=price(r);
+    if(!best)continue;
+    if(levels.pixie===undefined)levels.pixie=best;
+    else for(let r=0;r<best;r++)p.bank+=price(r);
+  }
+  return p;
+}
 let profile = null, options = {...defaults}, saveWarning = '';
 
 try {
   const data = JSON.parse(localStorage.getItem(SAVE_KEY));
   if (data) {
     if (data.version !== 1 || !data.options || (data.profile &&
-        (!['swamp_spirit','fire_reaper','moon'].includes(data.profile.hero) ||
+        (!['pixie','moon','swamp_spirit','fire_reaper'].includes(data.profile.hero) ||
          !Number.isSafeInteger(data.profile.bank) || !data.profile.ranks))) throw Error();
     const {particles,resolution,bindings}=data.options;
     const isRecord=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
@@ -19,7 +34,7 @@ try {
     if(p&&(![p.bank,p.wins,p.runs,p.hearth].every(count)||!isRecord(p.ranks)||
        !Object.values(p.ranks).every(k=>count(k)&&k<=5)||
        (p.blades&&(!isRecord(p.blades)||!Object.values(p.blades).every(k=>count(k)&&k<=3)))))throw Error();
-    profile = data.profile;
+    profile = p && withPixie(p);
     options = {...defaults, ...data.options};
   }
 } catch { saveWarning = 'Сохранение недоступно. Игра работает в памяти.'; }

@@ -1,7 +1,6 @@
 'use strict';
 const traits={
-  swamp_spirit:'Чутьё топи   ·   рывок перезаряжается быстрее',
-  fire_reaper:'Горн   ·   огненные души дают ещё 1 энергии',
+  pixie:'Лёгкое пламя   ·   рывок перезаряжается быстрее',
   moon:'Серебряный край   ·   каждый третий удар критический'
 };
 const fragments={
@@ -23,7 +22,7 @@ function takeSoul(s){
   const type=s.type;
   r.types[type]=(r.types[type]||0)+1;
   const p=G.player;
-  p.energy=Math.min(8,p.energy+1+(type===1&&p.kind==='fire_reaper'?1:0));
+  p.energy=Math.min(8,p.energy+1);
   if(type===4)p.cds.super=Math.max(0,p.cds.super-1.5);
   if(type===5)p.hp=Math.min(p.maxHp,p.hp+2);
 }
@@ -94,7 +93,7 @@ function spiritTick(p,dt,ix,iy){
   }
   if(!p.spawning&&recently('ShiftLeft',.15)&&!p.recover){
     pressedAt.ShiftLeft=-9;
-    p.dash=.17; p.recover=p.kind==='swamp_spirit'?.92:1.32;
+    p.dash=.17; p.recover=p.kind==='pixie'?.92:1.32;
     p.invuln=Math.max(p.invuln,.24);
     p.dx=ix||iy?ix:p.flip?-1:1;p.dy=iy;
     if(G.run.fragments.includes('echo'))p.echo={x:p.x,y:p.y,left:.62};
@@ -115,6 +114,7 @@ function drawPowers(c){
   const p=G.player;
   if(p.echo)drawSprite(c,frameRect(p.def,'idle',0),p.echo.x,p.echo.y,p.flip,1,.55,false);
   if(p.eclipse)glow(c,p.x,p.y,84,'#d7b3ff',.44);
+  if(p.shine>0)glow(c,p.x,p.y,58,'#8ffcff',.4);
   for(const e of G.enemies)if(alive(e)){
     if(e.root>0)mist(c,e.x,e.y+38,31,9,.7);
     if(e.burn>0)glow(c,e.x,e.y,26,'#ff6c22',.64);

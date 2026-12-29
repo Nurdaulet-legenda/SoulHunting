@@ -3,7 +3,7 @@
 // Комнаты подземелья, волны врагов, души с поверженных врагов, портал в следующую комнату.
 // Каждая 5-я комната с боссом.
 //
-// Параметры адреса (для проверки): ?hero=swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
+// Параметры адреса (для проверки): ?hero=pixie|moon|swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
 
 // ---------- Константы ----------
 const VIEW_W = 640, VIEW_H = 360, TILE = 32;
@@ -89,9 +89,12 @@ addEventListener('mouseup', e => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Герои ----------
+// monster: дух остаётся врагом. Управлять им можно только по тестовой ссылке ?hero=.
 const HEROES = {
+  pixie: pixieHero,
+  moon: moonHero,
   swamp_spirit: {
-    title: 'Болотный дух',
+    title: 'Болотный дух', monster: true,
     hp: 12, speed: 125,
     skills: {
       primary:   { key: 'ЛКМ',    name: 'Взмах',        cd: 0 },
@@ -103,7 +106,7 @@ const HEROES = {
       'hurt', 'idle_front', 'idle_side', 'idle_back', 'idle_left', 'death', 'spawn'],
   },
   fire_reaper: {
-    title: 'Огненный жнец',
+    title: 'Огненный жнец', monster: true,
     hp: 10, speed: 115,
     skills: {
       primary:   { key: 'ЛКМ',    name: 'Коса',           cd: 0 },
@@ -117,8 +120,7 @@ const HEROES = {
       'idle_back', 'idle_left', 'death', 'spawn'],
   },
 };
-HEROES.moon=moonHero;
-const HERO_KINDS = Object.keys(HEROES).filter(k => SPR[k]);
+const HERO_KINDS = Object.keys(HEROES).filter(k => SPR[k] && !HEROES[k].monster);
 
 // ---------- Состояние игры ----------
 const G = {
@@ -159,7 +161,7 @@ async function loadAll() {
 }
 
 // Прямоугольник кадра в листе. Анимации на 16 кадров идут двумя строками по 8.
-// Для особых атак берём широкую таблицу 256×144, чтобы меч и волна не обрезались.
+// Для особых атак берём широкую таблицу 256×128, чтобы меч и волна не обрезались.
 // У анимаций из extra.json своя картинка, а иногда и свой размер кадра и опорная точка.
 function frameRect(def, name, i) {
   const a = def.animations[name];
@@ -169,7 +171,7 @@ function frameRect(def, name, i) {
     return { img: a.wideImg, sx: (i % per) * fw, sy: Math.floor(i / per) * fh, sw: fw, sh: fh, px: a.wide_pivot[0], py: a.wide_pivot[1] };
   }
   const [fw, fh] = a.frame_size || def.frame_size;
-  const [px, py] = a.pivot || def.pivot;
+  const [px, py] = a.pivots ? a.pivots[i] : a.pivot || def.pivot;
   const col = (a.col || 0) + (i % per);
   return { img: a.img || def.img, sx: col * fw, sy: (a.row + Math.floor(i / per)) * fh, sw: fw, sh: fh, px, py };
 }
@@ -504,6 +506,7 @@ function fadeFireball(b) {
 
 // ---------- Умения героев ----------
 const SKILLS = {
+  pixie:pixieSkills,
   moon:moonSkills,
   swamp_spirit: {
     primary(p) {
@@ -573,15 +576,15 @@ function demoControl(p) {
   }
   if (t) {
     aim = { x: t.x, y: bodyY(t) };
-    const want = p.kind === 'fire_reaper' ? 130 : 50;
+    const want = p.kind === 'fire_reaper' || p.kind === 'pixie' ? 130 : 50;
     const dx = t.x - p.x, dy = t.y - p.y;
     if (bd > want + 20) { ix = dx / bd; iy = dy / bd; }
     else if (bd < want - 30) { ix = -dx / bd; iy = -dy / bd; }
     else if (Math.abs(dy) > 10) iy = Math.sign(dy);
     const aligned = Math.abs(dy) < 25;
     if (p.cds.super <= 0 && !p.blue && !p.stealth && G.time > 3) w.super = true;
-    else if (aligned && p.cds.special <= 0 && bd < 170) w.special = true;
-    else if (bd < 70) w.primary = true;
+    else if (aligned && p.cds.special <= 0 && bd < (p.kind === 'pixie' ? 55 : 170)) w.special = true;
+    else if (bd < (p.kind === 'pixie' ? 200 : 70)) w.primary = true;
     else if (p.cds.secondary <= 0 && (p.kind === 'fire_reaper' || (aligned && bd < 100))) w.secondary = true;
   } else if (G.portal.active) {
     const dx = G.portal.x - p.x, dy = G.portal.y - (p.y + FOOT), d = Math.hypot(dx, dy);
@@ -614,6 +617,7 @@ function updatePlayer(p, dt) {
   const len = Math.hypot(ix, iy);
   if (len > 0) { ix /= len; iy /= len; }
   if(!G.run&&p.eclipse>0)p.eclipse-=dt;
+  if(p.shine>0)p.shine-=dt;
   if(G.run)spiritTick(p,dt,ix,iy);
   p.aim = aim;
   const ax = aim.x - p.x, ay = aim.y - bodyY(p);
@@ -894,7 +898,7 @@ function drawSprite(c, r, x, y, flip, s, alpha, flash, rot = 0) {
     tctx.clearRect(0, 0, tmp.width, tmp.height);
     tctx.drawImage(r.img, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh);
     tctx.globalCompositeOperation = 'source-atop';
-    tctx.fillStyle = 'rgba(255,255,255,0.85)';
+    tctx.fillStyle = flash === true ? 'rgba(255,255,255,0.85)' : flash; // белую Pixie красим в розовый
     tctx.fillRect(0, 0, r.sw, r.sh);
     tctx.globalCompositeOperation = 'source-over';
     img = tmp; sx = 0; sy = 0;
@@ -917,7 +921,7 @@ function drawActor(c, a) {
   let alpha = 1;
   if (a.anim.name === 'stealth_outline') alpha = 0.9;
   if (a === G.player && a.invuln > 0 && !a.dead && Math.floor(G.time * 14) % 2) alpha *= 0.45;
-  drawSprite(c, r, a.x, a.y, noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0);
+  drawSprite(c, r, a.x, a.y, noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
 }
 
 function drawShadow(c, a) {
@@ -970,6 +974,7 @@ function drawProjectile(c, b) {
     drawSprite(c, frameRect(b.def, name, f), b.x, b.y, false, b.scale, 1, false, snapAngle(b.ang));
     return;
   }
+  if (b.star) { drawStar(c, b); return; }
   c.fillStyle = rgba(b.rgb, 1);
   c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#fff6e0';
@@ -1126,7 +1131,8 @@ function drawHUD(c) {
   });
   // таймер суперспособности
   const superT = p.blue ? { v: p.blueT / 6, rgb: [110, 180, 255], label: 'Синее пламя ×1,5' }
-    : p.stealth > 0 ? { v: p.stealth / 5, rgb: [143, 247, 255], label: 'Невидим' } : null;
+    : p.stealth > 0 ? { v: p.stealth / 5, rgb: [143, 247, 255], label: 'Невидим' }
+    : p.shine > 0 ? { v: p.shine / 6, rgb: [120, 245, 245], label: 'Сияние: три искры' } : null;
   if (superT) {
     const w = 180, x = VIEW_W / 2 - w / 2, y = y0 - 14;
     c.fillStyle = 'rgba(14,11,22,0.8)'; c.fillRect(x, y, w, 6);
@@ -1221,7 +1227,7 @@ function drawUI(c) {
   if (G.state === 'loading') {
     c.fillStyle = '#07060b'; c.fillRect(0, 0, VIEW_W, VIEW_H);
     text(c, G.error ? G.error : 'Загрузка спрайтов…', VIEW_W / 2, VIEW_H / 2, { size: 11, align: 'center', color: G.error ? '#ff8080' : '#a59fc0' });
-    if (G.error) text(c, 'Проверь, что папка art/sprites лежит рядом с web-prototype.', VIEW_W / 2, VIEW_H / 2 + 18, { size: 9, align: 'center', color: '#6d6788' });
+    if (G.error) text(c, 'Проверь, что папка art/sprites128 лежит рядом с web-prototype.', VIEW_W / 2, VIEW_H / 2 + 18, { size: 9, align: 'center', color: '#6d6788' });
     return;
   }
   if (G.state === 'title') night(c);
@@ -1270,7 +1276,7 @@ function render() {
 // ---------- Управление экранами ----------
 function toSelect() {
   G.state = 'select';
-  G.cards = HERO_KINDS.slice(0,2).map(kind => ({
+  G.cards = HERO_KINDS.map(kind => ({
     kind, idx: 0, t: 0,
     list: HEROES[kind].showcase.filter(n => SPR[kind].animations[n]),
   }));

@@ -104,9 +104,9 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       const e=makeActor('swamp_spirit',p.x+32,p.y,{team:'enemy',hp:12});
       G.enemies=[e];G.waveTimer=1;
       p.flip=false;
-      SKILLS.swamp_spirit.primary(p);tickAnim(p,.35);
+      SKILLS.pixie.special(p);tickAnim(p,.34);
       check(e.hp===12,'early hit');
-      tickAnim(p,.02);check(e.hp<12,'missed frame 4');
+      tickAnim(p,.02);check(e.hp<12,'missed frame 7');
       const hp=e.hp;tickAnim(p,.02);check(e.hp===hp,'double hit');
       kill(e);frames(85);
       clear();at(G.portal);use();
@@ -126,7 +126,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       finishRun(true);check(bank===profile.bank,'duplicate reward');
       page.rows[0][1]();frames(90);
       hallAction();page.rows[0][1]();closePage(); // герой возвращается прямо в круг
-      check(profile.ranks.swamp_spirit===1&&profile.bank===bank-4,'rank');
+      check(profile.ranks.pixie===1&&profile.bank===bank-4,'rank');
       const moon=hall.residents.find(n=>n.kind==='moon');
       hall.p.x=moon.x;hall.p.y=moon.y+32;hallAction();page.rows[0][1]();frames(120);
       check(profile.hero==='moon','unlock');
@@ -149,8 +149,12 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.equal(await p.evaluate(()=>profile.bank),result.bank+3);
     await key('Enter');await state('hall');
     await p.goto(file('index')+'?room=1');await state('select');
-    await key('2');await state('play');
-    assert.deepEqual(await p.evaluate(()=>[G.hero,G.room.drawn,!!G.run]),['fire_reaper',true,false]);
+    assert.deepEqual(await p.evaluate(()=>G.cards.map(c=>c.kind)),['pixie','moon']);
+    await key('1');await state('play');
+    assert.deepEqual(await p.evaluate(()=>[G.hero,G.room.drawn,!!G.run]),['pixie',true,false]);
+    // Монстрами можно управлять только по тестовой ссылке
+    await p.goto(file('index')+'?hero=fire_reaper&room=1');await state('play');
+    assert.deepEqual(await p.evaluate(()=>[G.hero,!!G.run]),['fire_reaper',false]);
     await p.evaluate(()=>{
       const player=G.player;
       player.spawning=false;player.action=null;player.aim={x:player.x+50,y:player.y};
