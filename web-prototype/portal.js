@@ -30,6 +30,7 @@ function pullIntoGate(dt){
   const k=Math.min(1,a.t/.85)**2;
   p.x=a.x+(gate.x-a.x)*k;
   p.y=a.y+(gate.y-a.y)*k-Math.sin(k*Math.PI)*9;
+  turnTo(p,0,-1);
   p.scale=HERO_SIZE*(1-k); tickAnim(p,dt);
   if(k===1&&!G.fadeDir)transition(()=>{
     G.run={...a.plan,end:a.plan.route?3:5,rooms:{},kills:0,types:{},fragments:[],visited:[],cleared:[]};

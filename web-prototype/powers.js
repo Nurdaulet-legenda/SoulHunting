@@ -113,7 +113,7 @@ function heal(){
 }
 function drawPowers(c){
   const p=G.player;
-  if(p.echo)drawSprite(c,frameRect(p.def,'idle',0),p.echo.x,p.echo.y+actorY(p)-p.y,p.flip,1,.55,false);
+  if(p.echo)drawSprite(c,frameRect(p.def,sideAnim(p,'idle'),0),p.echo.x,p.echo.y+actorY(p)-p.y,mirrored(p),1,.55,false);
   if(p.eclipse)glow(c,p.x,p.y,84,'#d7b3ff',.44);
   if(p.shine>0)glow(c,p.x,p.y,58,'#8ffcff',.4);
   for(const e of G.enemies)if(alive(e)){

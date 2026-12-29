@@ -36,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File windows/build.ps1 -Shortcut
 | `art/sketches/` | Наброски: фото рисунков с бумаги |
 | `art/source/` | Исходники генератора спрайтов: `gen.js`, `frames.json`, кадры в `svg/` |
 | `art/sprites/` | Оригиналы спрайт-листов PNG и их разметка JSON |
-| `art/sprites128/` | Игровые листы 128×128. Мирон взят из Alchemist-128.zip, остальные листы готовит `art/source/to-128.js` |
+| `art/sprites128/` | Игровые листы 128×128. Мирон взят из Alchemist-128.zip, его ракурсы рисует `art/source/alchemist.js`, остальные листы готовит `art/source/to-128.js` |
 | `art/previews/` | Превью для проверки: `preview.html` показывает анимации, `map_room<N>.png` — фото карт |
 | `art/tiles/` | Тайлы карты: `tileset.png`. Его рисуешь сам |
 | `web-prototype/` | Игра в браузере: комнаты, враги, души, босс. Редактор карт `editor.html` |

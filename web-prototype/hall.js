@@ -134,7 +134,7 @@ function updateHall(dt){
     }
     hallWalls(p);
     if(ix||iy)hall.moved=true;
-    if(ix)p.flip=ix<0;
+    turnTo(p,ix,iy);
     if(ix||iy)p.action=null;
     if(!p.action)play(p,ix||iy?'fly':'idle');
   }
@@ -143,17 +143,17 @@ function updateHall(dt){
 }
 function updateResident(npc,p,dt){
   const near=hallTarget()===npc;
-  if(near){npc.flip=p.x<npc.x;if(!npc.action)play(npc,'idle')}
+  if(near){turnTo(npc,p.x-npc.x,p.y-npc.y);if(!npc.action)play(npc,'idle')}
   else if(!npc.action){
     npc.timer-=dt;
     if(npc.timer<=0){
       npc.timer=rand(2.3,4.7);
       npc.goal=npc.home+rand(-28,28);
       if(npc.kind==='moon')play(npc,'watch');
-      else if(npc.kind==='alchemist')startAction(npc,'inspect');
+      else if(npc.kind==='alchemist'){turnTo(npc,rand(-1,1),1);startAction(npc,'inspect')}
       else startAction(npc,pick(['spark','shine','nova']));
     }else if(Math.abs(npc.goal-npc.x)>1){
-      npc.flip=npc.goal<npc.x;npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
+      turnTo(npc,npc.goal-npc.x,0);npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
     }else if(npc.anim.name!=='watch')play(npc,'idle');
   }
   tickAnim(npc,dt);
@@ -204,8 +204,8 @@ function drawHall(c){
     const sy=feet?a.y-feet*scale:a.y-36*HERO_SIZE+Math.sin(t*2+a.home)*2;
     mist(c,a.x,a.y,20,5,.32);
     glow(c,a.x,sy,30,a.kind==='moon'?'#a99bff':'#8ff4ff',.28);
-    const frame=frameRect(a.def,a.anim.name,frameOf(a));
-    drawSprite(c,frame,a.x,sy,a.flip,scale,actorOpacity(a),false);
+    const frame=frameRect(a.def,sideAnim(a),frameOf(a));
+    drawSprite(c,frame,a.x,sy,mirrored(a),scale,actorOpacity(a),false);
     if(a===p&&!hall.travel)gem(c,a.x,sy-(feet?35:31),5);
   }
   if(page)return;

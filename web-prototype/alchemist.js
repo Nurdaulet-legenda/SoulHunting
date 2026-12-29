@@ -1,6 +1,7 @@
 'use strict';
 // Мирон Медник. Движения, отдельная пробирка и оба облака лежат на одном листе.
 const alchemistHero={
+  sides:true,
   title:'Мирон Медник',hp:10,speed:122,feet:33,
   animations:{fly:'run',spawn:'inspect',death:'hurt'},
   story:'Полевой алхимик. Белая прядь осталась после первого опыта с эктоплазмой.',
@@ -17,17 +18,37 @@ const alchemistHero={
   previewScale:{spray:1,hurt:1.9}
 };
 const VIAL_RANGE=240, SPRAY_REACH=136, CATALYSIS=7;
+// Пять нарисованных сторон от «вверх» до «вниз», влево отражаем. Пустая строка — авторский вид вбок.
+// Ракурсы рисует art/source/alchemist.js, анимации называются idle_up, run_downright и так далее.
+const SIDES=['up','upright','','downright','down'];
+function turnTo(a,dx,dy){
+  if(!HEROES[a.kind].sides){if(dx)a.flip=dx<0;return}
+  if(Math.hypot(dx,dy)<.5)return;
+  if(dx)a.flip=dx<0;
+  const turn=Math.atan2(dy,Math.abs(dx))/(Math.PI/4)+2;
+  // Небольшой запас, чтобы герой не дрожал на границе двух сторон
+  if(Math.abs(turn-SIDES.indexOf(a.side||''))>.6)a.side=SIDES[Math.round(turn)];
+}
+const sideAnim=(a,name=a.anim.name)=>a.side&&a.def.animations[name+'_'+a.side]?name+'_'+a.side:name;
+// Анфас и со спины рисунок не отражаем: лупа всегда на правом глазу
+const mirrored=a=>a.side==='up'||a.side==='down'||noFlip(a.anim.name)?false:a.flip;
+// Сопло распылителя относительно центра кадра
+const MUZZLE={up:[-18,-26],upright:[27,-16],'':[30,0],downright:[24,16],down:[0,18]};
+
 const alchemistSkills={
   primary(p){throwVial(p,false)},
   secondary(p){
     const hit=new Set(),{mist_on,mist_off}=p.def.animations.spray.events;
+    const ax=p.aim.x-p.x,ay=p.aim.y-actorY(p);
+    p.sprayAngle=Math.hypot(ax,ay)<12?(p.flip?Math.PI:0):Math.atan2(ay,ax);
+    const cos=Math.cos(p.sprayAngle),sin=Math.sin(p.sprayAngle);
     startAction(p,'spray',{moveMul:.5,update:(_,f)=>{
       if(f<mist_on||f>mist_off)return;
-      const dir=p.flip?-1:1,reach=sprayReach(p,f);
+      const reach=sprayReach(p,f);
       for(const e of G.enemies){
-        const dx=(e.x-p.x)*dir;
-        if(!alive(e)||hit.has(e)||dx<0||dx>reach+bodyR(e)||
-          Math.abs(bodyY(e)-actorY(p))>16+bodyR(e)||!mixtureReaches(p,e))continue;
+        const dx=e.x-p.x,dy=bodyY(e)-actorY(p),along=dx*cos+dy*sin;
+        if(!alive(e)||hit.has(e)||along<0||along>reach+bodyR(e)||
+          Math.abs(dy*cos-dx*sin)>16+bodyR(e)||!mixtureReaches(p,e))continue;
         if(hurt(e,4,p.x,p.y,p)){
           if(!hit.size)restoreHealth(p,1);
           hit.add(e);
@@ -65,7 +86,7 @@ function mixtureReaches(a,b){
 }
 function sprayReach(p,f){
   const length=Math.min(SPRAY_REACH,32+(f-p.def.animations.spray.events.mist_on)*30);
-  return length*mixturePath(p.x,p.y+FOOT,p.flip?-length:length,0);
+  return length*mixturePath(p.x,p.y+FOOT,Math.cos(p.sprayAngle)*length,Math.sin(p.sprayAngle)*length);
 }
 function throwVial(p,healing){
   startAction(p,'throw',{moveMul:.7,lockFacing:false,healing,onFrame:f=>{
@@ -125,9 +146,14 @@ function drawVial(c,b){
 function drawSpray(c,p,f){
   const {mist_on,mist_off}=p.def.animations.spray.events;
   if(f<mist_on||f>mist_off+1)return;
-  const dir=p.flip?-1:1,reach=sprayReach(p,f),y=actorY(p);
+  // Облако тянется от сопла к точке на линии удара
+  const cos=Math.cos(p.sprayAngle),sin=Math.sin(p.sprayAngle);
+  const [side,my]=MUZZLE[p.side||''],mx=mirrored(p)?-side:side;
   c.save();
-  c.beginPath();c.rect(p.x,y-64,dir*reach,128);c.clip();
-  drawSprite(c,frameRect(p.def,'spray_mist',f),p.x+dir*80,y,p.flip,1,1,false);
+  c.translate(Math.round(p.x+mx),Math.round(actorY(p)+my));
+  c.rotate(Math.atan2(sin*SPRAY_REACH-my,cos*SPRAY_REACH-mx));
+  if(cos<0)c.scale(1,-1);
+  c.beginPath();c.rect(-14,-64,Math.max(0,sprayReach(p,f)-mx*cos-my*sin)+14,128);c.clip();
+  drawSprite(c,frameRect(p.def,'spray_mist',f),50,0,false,1,1,false);
   c.restore();
 }

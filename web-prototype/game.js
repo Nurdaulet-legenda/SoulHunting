@@ -592,7 +592,7 @@ function demoControl(p) {
       // Для броска целимся в клетку под ногами, в том числе у крупного босса.
       aim.y=t.y+FOOT*(t.scale-1);
       if (!p.cds.special && p.hp <= p.maxHp-3 && !p.action) w.special=true;
-      else if (!p.cds.secondary && aligned && bd<125) w.secondary=true;
+      else if (!p.cds.secondary && bd<125) { w.secondary=true; aim.y=bodyY(t); }
       else if (!p.cds.super && G.time>3) w.super=true;
       else if (bd<VIAL_RANGE) w.primary=true;
       if (p.action?.healing || w.special) { ix=iy=0; aim={x:p.x,y:p.y}; }
@@ -638,7 +638,7 @@ function updatePlayer(p, dt) {
   p.aim = aim;
   const ax = aim.x - p.x, ay = aim.y - bodyY(p);
 
-  if (!p.action || !p.action.lockFacing) p.flip = ax < 0;
+  if (!p.action || !p.action.lockFacing) turnTo(p, ax, ay);
   const mul = p.action ? p.action.moveMul : 1;
   p.moving = len > 0 && mul > 0;
   moveActor(p, (ix * hero.speed * mul + p.kbx) * dt, (iy * hero.speed * mul + p.kby) * dt);
@@ -945,13 +945,16 @@ function actorOpacity(a) {
 
 function drawActor(c, a) {
   const f = frameOf(a);
-  const r = frameRect(a.def, a.anim.name, f);
+  const r = frameRect(a.def, sideAnim(a), f);
   let alpha = actorOpacity(a);
   if (a.anim.name === 'stealth_outline') alpha = 0.9;
   if (a === G.player && a.invuln > 0 && !a.dead && Math.floor(G.time * 14) % 2) alpha *= 0.45;
   if (a.catalysis>0) glow(c,a.x,a.y,48,'#ffad46',.5);
-  drawSprite(c, r, a.x, actorY(a), noFlip(a.anim.name) ? false : a.flip, a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
-  if (a.anim.name==='spray') drawSpray(c,a,f);
+  // Струя вверх идёт от нас, поэтому рисуется за героем
+  const spray = a.anim.name==='spray', away = a.side==='up' || a.side==='upright';
+  if (spray && away) drawSpray(c,a,f);
+  drawSprite(c, r, a.x, actorY(a), mirrored(a), a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
+  if (spray && !away) drawSpray(c,a,f);
 }
 
 function drawShadow(c, a) {
@@ -1080,7 +1083,7 @@ function drawDebugWorld(c, actors) {
   c.lineWidth = 1;
   for (const a of actors) {
     const r = frameRect(a.def, a.anim.name, frameOf(a)), s = a.scale;
-    const flip = noFlip(a.anim.name) ? false : a.flip;
+    const flip = mirrored(a);
     const left = flip ? a.x - (r.sw - r.px) * s : a.x - r.px * s;
     c.strokeStyle = 'rgba(255,0,255,0.6)';
     c.strokeRect(Math.round(left) + 0.5, Math.round(actorY(a) - r.py * s) + 0.5, r.sw * s, r.sh * s);
