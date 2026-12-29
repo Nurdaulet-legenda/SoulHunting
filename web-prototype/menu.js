@@ -45,7 +45,7 @@ function titleScreen(){
       tr('В ночь потопа король забрал имена своих подданных.','The king took every name on the night of the flood.'),
       tr('Теперь лишь духи помнят дорогу к трону.','Only the spirits remember the way to the throne.'),
       tr('Охоться за отголосками. Верни имена забытым.','Hunt their echoes. Restore the forgotten names.'),
-      '','Nurdaulet-legenda   ·   Unit 1.00.2 Codex'
+      '','Nurdaulet-legenda   ·   '+tr('Бета 0.4.1','Beta 0.4.1')
     ])],
     ...(desktop?[[tr('Выход','Exit'),()=>desktop.postMessage('exit')]]:[])
   ],null);
@@ -137,7 +137,7 @@ function drawPage(c){
   if(home){
     c.globalAlpha=Math.min(1,page.age*3.5);
     wordmark(c,130,77);
-    label(c,'Unit 1.00.2 Codex',130,331,9,dim,'Segoe UI');
+    label(c,tr('Бета 0.4.1','Beta 0.4.1'),130,331,9,dim,'Segoe UI');
   }else{
     c.fillStyle='#020711cd';c.fillRect(0,0,640,360);
     mist(c,320,40,215,130,.12);

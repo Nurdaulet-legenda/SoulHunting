@@ -40,7 +40,7 @@ internal sealed class GameWindow : Form
     internal GameWindow(string? check)
     {
         this.check = check;
-        Text = "Soul Hunting — Unit 1.00.2 Codex";
+        Text = "Soul Hunting — Бета 0.4.1";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         var area = Screen.PrimaryScreen!.WorkingArea;

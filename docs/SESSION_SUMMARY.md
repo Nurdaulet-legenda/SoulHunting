@@ -1,7 +1,7 @@
 # Soul Hunting — Session Summary
 
 ## 1. Информация о проекте
-Soul Hunting — Unit 1.00.2 Codex. 30 декабря 2026, Asia/Qyzylorda. [Репозиторий](https://github.com/Nurdaulet-legenda/SoulHunting), [рабочая ветка](https://github.com/Nurdaulet-legenda/SoulHunting/tree/prototype/Unit-1.00.2-Codex). Сессию начал Codex (до ee2aa1c), продолжил Claude Code. Последнее проверенное изменение игры — новый зал душ, см. раздел 13. HTML, JavaScript, Canvas 2D, локальные PNG, localStorage. Node.js нужен для разработки и тестов.
+Soul Hunting — Бета 0.4.1 (раньше Unit 1.00.2 Codex). 30 декабря 2026, Asia/Qyzylorda. [Репозиторий](https://github.com/Nurdaulet-legenda/SoulHunting), [рабочая ветка](https://github.com/Nurdaulet-legenda/SoulHunting/tree/beta/0.4.1). Сессию начал Codex (до ee2aa1c), продолжил Claude Code. Последнее проверенное изменение игры — новый зал душ, см. раздел 13. HTML, JavaScript, Canvas 2D, локальные PNG, localStorage. Node.js нужен для разработки и тестов.
 
 ## 2. Что было сделано
 - Проверены три исходных коммита, README, документация, листы, архивы, карта, код редактора и разница между тремя прототипами. Разработка продолжается в web-prototype.

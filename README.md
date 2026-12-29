@@ -1,6 +1,6 @@
 # SOUL HUNTING
 
-## Unit 1.00.2 Codex
+## Бета 0.4.1
 
 Открой [web-prototype/index.html](web-prototype/index.html) из локальной копии репозитория в Edge или Chrome. Установка и сервер для игры не нужны. Оставь папку art рядом с web-prototype.
 
