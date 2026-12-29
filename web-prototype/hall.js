@@ -3,8 +3,8 @@ let hall;
 // Фон лобби — art/scenes/hall-garden.png: зал, под ним по лестнице сад с прудом. Ширина рисунка 640 единиц.
 // x, y — где стоят ноги героя, reach — с какого расстояния работает F, ly — высота подписи.
 const HALL_W=640,HALL_H=640*1882/1672;
-// При таком приближении на экране 1920×1080 точка фона занимает ровно 2×2, а точка героя — как в бою.
-const HALL_ZOOM=2*1672/1920,HERO_SIZE=1/HALL_ZOOM;
+// Приближение камеры и размер героев относительно комнаты. Меняются независимо друг от друга.
+const HALL_ZOOM=1.45,HERO_SIZE=.574;
 const gate={name:'Врата прилива',hint:'Выбрать путь',x:320,y:66,reach:36,ly:81,use:()=>journey()};
 const circle={name:'Круг душ',hint:'Укрепить духа',x:320,y:180,reach:44,ly:262,use:()=>circleMenu()};
 const spots=[gate,circle,
@@ -323,7 +323,7 @@ function drawHall(c){
   for(const a of [...residents,...spots]){
     const active=a===target,name=a.name||HEROES[a.kind].title;
     const [x,y]=place(a.lx||a.x,a.ly||a.y-90*HERO_SIZE);
-    if(x<-60||x>VIEW_W+60||y<20||y>VIEW_H-30)continue;
+    if(x<40||x>VIEW_W-40||y<20||y>VIEW_H-30)continue; // обрезанную краем подпись не показываем
     shadow(c,x,y,active?80:58);
     label(c,(active?'['+keyName('KeyF')+']  ':'')+name,x,y,active?12:9,active?frost:pearl);
   }
