@@ -21,6 +21,7 @@
 | Зал: точки, столкновения, меню усилений / ворота и награды | hall.js / portal.js |
 | Герои Pixie / Лунный странник | pixie.js / moon.js |
 | Меню и настройки / сохранение | menu.js / profile.js |
+| Телефон: джойстик, кнопки, автоприцел | touch.js |
 | Карты и редактор | maps.js, tilemap.js, editor.js |
 
 Игра загружает листы 128×128 из `art/sprites128`. После правки оригинала в `art/sprites`: `node art/source/to-128.js`, затем `node web-prototype/build-sprites.js`. `sprites128` и `sprites.js` руками не править. Pixie собирает `art/source/pixie.js` из `pixie.gif`. Свои листы рисуют `art/source/moon.js` и `art/source/bell.js`, ракурсы Мирона `art/source/alchemist.js`. Новый скрипт подключи в index.html до game.js.
@@ -37,7 +38,11 @@ node web-prototype/tests/bell.cjs msedge <папка>       # Звонарь, с
 node web-prototype/tests/hall.cjs msedge <папка>       # лобби: зал и сад, камера, столкновения, точки, покупки, ворота
 node web-prototype/tests/turn.cjs msedge <папка>       # Мирон: восемь сторон, струя по прицелу
 node web-prototype/tests/pixie.cjs msedge <папка>      # Pixie: приёмы, кадры, старые сохранения, походы автопилота
+node web-prototype/tests/touch.cjs msedge <папка>      # телефон: касания, джойстик, автоприцел, кнопки, поворот
 ```
+
+## Приложение для Android
+`powershell -ExecutionPolicy Bypass -File android/build.ps1` собирает `dist/Soul Hunting.apk`. Инструменты лежат в %LOCALAPPDATA%\SoulHuntingAndroidTools, ключ подписи в %USERPROFILE%\.soul-hunting. Ключ не удалять и не класть в git: без него обновление не встанет поверх старой версии. Номер версии задан в build.ps1. Новые подсказки клавиш пиши через `keyTag` или `touch.on`, движение бери из `moveAxes()`.
 
 ## Приложение для Windows
 Игроки получают один файл `dist/Soul Hunting.exe`. Игра встроена внутрь, поэтому после правок игры или рисунков пересобери его: `powershell -ExecutionPolicy Bypass -File windows/build.ps1`. Перед сборкой закрой игру. `dist` не хранится в git. Адаптер окна в `windows/Program.cs`, самопроверка в `windows/SmokeTest.cs`.

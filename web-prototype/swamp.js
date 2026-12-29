@@ -99,7 +99,7 @@ function swampMap(){
     profile.checkpoint?'Печать звонаря снята.':'Звонарь хранит печать короткой тропы.','',
     ...places.slice(1,r.end+1).map((s,i)=>(G.roomNo===i+1?'◆  ':r.cleared.includes(i+1)?'✓  ':'◇  ')+s),
     r.lotus?'✓  Лодка без имени':'',
-    'После боя нажми '+keyName('KeyF')+' у врат.'
+    touch.on?'После боя подойди к вратам и нажми золотую кнопку.':'После боя нажми '+keyName('KeyF')+' у врат.'
   ]);
 }
 function swampTick(dt){
@@ -170,12 +170,12 @@ function swampHud(c){
   powerHud(c);
   const r=G.run;
   label(c,places[G.roomNo],626,16,11,pearl,'Georgia','right');
-  label(c,keyName('KeyM')+' Карта   ·   '+keyName('KeyI')+' Вещи   ·   Esc',626,33,9,dim,'Segoe UI','right');
+  if(!touch.on)label(c,keyName('KeyM')+' Карта   ·   '+keyName('KeyI')+' Вещи   ·   Esc',626,33,9,dim,'Segoe UI','right');
   if(G.portal.active){
     const near=G.room.lily&&footDistance(G.room.lily)<40;
     const q=toScreen(G.portal.x,G.portal.y);
     if(G.messageT>0&&footDistance(G.portal)>=48&&!near)return;
-    if(near||footDistance(G.portal)<48)label(c,'['+keyName('KeyF')+'] '+(near?'Коснуться цветка':G.roomNo===r.end?'Вернуться в зал':'Выбрать путь'),320,284,13,frost);
+    if(near||footDistance(G.portal)<48)label(c,keyTag('KeyF')+(near?'Коснуться цветка':G.roomNo===r.end?'Вернуться в зал':'Выбрать путь'),320,284,13,frost);
     else{
       const x=clamp(q.x,24,616),y=clamp(q.y-40,74,284);
       label(c,'◆  Врата',x,y,11,frost);

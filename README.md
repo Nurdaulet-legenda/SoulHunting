@@ -16,9 +16,21 @@
 
 [Снимок зала](art/previews/unit-hall.png) · [Алхимик в бою](art/previews/unit-alchemist.png) · [Бой](art/previews/unit-swamp.png) · [Звонарь](art/previews/unit-bell.png) · [Сводка и тесты](docs/SESSION_SUMMARY.md) · [Что осталось](docs/ROADMAP.md)
 
+### Телефон и планшет на Android
+Та же игра одним файлом `Soul Hunting.apk`, около 12 МБ. Нужен Android 8 или новее. Интернет не нужен, разрешений приложение не просит.
+
+1. Отправь `dist/Soul Hunting.apk` на телефон (Telegram «как файл», облако или кабель) и открой его там.
+2. Разреши установку из этого источника. Если Play Защита предупредит о неизвестном приложении, выбери «Всё равно установить».
+
+Левый палец — джойстик, он появляется там, где ты коснулся. Большая кнопка справа бьёт, прицел сам берёт ближайшего врага. Потяни её в сторону, чтобы целиться вручную. Рядом три приёма, рывок и лечение (крест), вверху справа пауза, карта и вещи. Возле ворот, врат и предметов большая кнопка становится золотой и работает как **F**.
+
+![Бой на телефоне](art/previews/unit-phone.png)
+
+Собрать самому: `powershell -ExecutionPolicy Bypass -File android/build.ps1`. Android Studio не нужна, при первом запуске скрипт скачает около 340 МБ открытых инструментов.
+
 ### Приложение для Windows
 
-Та же игра в отдельном окне, одним файлом `Soul Hunting.exe` примерно на 61 МБ. Интернет и папка `art` рядом не нужны. Собери его из корня репозитория, понадобится .NET SDK 10:
+Та же игра в отдельном окне, одним файлом `Soul Hunting.exe` примерно на 68 МБ. Интернет и папка `art` рядом не нужны. Собери его из корня репозитория, понадобится .NET SDK 10:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows/build.ps1 -Shortcut
@@ -40,6 +52,7 @@ powershell -ExecutionPolicy Bypass -File windows/build.ps1 -Shortcut
 | `art/previews/` | Превью для проверки: `preview.html` показывает анимации, `map_room<N>.png` — фото карт |
 | `art/tiles/` | Тайлы карты: `tileset.png`. Его рисуешь сам |
 | `web-prototype/` | Игра в браузере: комнаты, враги, души, босс. Редактор карт `editor.html` |
+| `android/` | Приложение для Android: окно WebView, иконка, сборка `build.ps1` |
 | `windows/` | Приложение для Windows: окно WebView2, иконка, сборка `build.ps1` |
 | `godot-prototype/` | Прототип на Godot 4 (C#): сцены `Room`, `Player`, `Bullet` |
 | `unity-prototype/` | Прототип на Unity (C#): скрипты `PlayerController`, `Bullet` |

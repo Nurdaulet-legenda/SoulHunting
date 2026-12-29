@@ -179,8 +179,7 @@ function moveHall(dt){
       startAction(hall.p,'spawn');startAction(previous,'spawn');return;
     }
   }else{
-    const ix=Number(down('KeyD')||down('ArrowRight'))-Number(down('KeyA')||down('ArrowLeft'));
-    const iy=Number(down('KeyS')||down('ArrowDown'))-Number(down('KeyW')||down('ArrowUp'));
+    const [ix,iy]=moveAxes();
     const step=dt*125/(Math.hypot(ix,iy)||1);
     p.x+=step*ix; p.y+=step*iy;
     for(const npc of hall.residents)if(distanceTo(p,npc)<20){
@@ -325,12 +324,12 @@ function drawHall(c){
     const [x,y]=place(a.lx||a.x,a.ly||a.y-90*HERO_SIZE);
     if(x<40||x>VIEW_W-40||y<20||y>VIEW_H-30)continue; // обрезанную краем подпись не показываем
     shadow(c,x,y,active?80:58);
-    label(c,(active?'['+keyName('KeyF')+']  ':'')+name,x,y,active?12:9,active?frost:pearl);
+    label(c,(active?keyTag('KeyF'):'')+name,x,y,active?12:9,active?frost:pearl);
   }
   // Пока герой не сдвинулся, внизу управление, потом действие рядом
   const hint=!hall.moved||!target?null:target.kind?'Говорить и сменить облик':target.hint;
   shadow(c,320,346,230);shadow(c,320,346,190);
-  label(c,hint?keyName('KeyF')+'   ·   '+hint:'WASD / стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,346,11,hint?frost:pearl,'Segoe UI');
+  label(c,hint?(touch.on?'':keyName('KeyF')+'   ·   ')+hint:touch.on?'Левый палец — движение     Кнопка справа — действие':'WASD / стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,346,11,hint?frost:pearl,'Segoe UI');
 }
 function drawInhabitant(c,a,snap){
   const scale=a.scale,feet=HEROES[a.kind].feet;

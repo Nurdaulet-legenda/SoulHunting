@@ -68,7 +68,7 @@ function settings(back,index=0){
   const on=k=>options[k]?tr('да','on'):tr('нет','off');
   openPage(tr('Настройки','Settings'),[
     [tr('Разрешение','Resolution')+'    '+['Auto','1280 × 720','1920 × 1080'][options.resolution],toggle('resolution',3)],
-    [tr('Полный экран','Fullscreen')+(desktop?'  F11':'')+'    '+((desktop?options.fullscreen:document.fullscreenElement)?'−':'+'),async()=>{
+    ...(mobileApp?[]:[[tr('Полный экран','Fullscreen')+(desktop?'  F11':'')+'    '+((desktop?options.fullscreen:document.fullscreenElement)?'−':'+'),async()=>{
       if(desktop){
         desktopFullscreen(!options.fullscreen);
         settings(back,1);
@@ -77,12 +77,12 @@ function settings(back,index=0){
       try {if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
       catch {openPage('F11',[[tr('Назад','Back'),()=>settings(back)]],back,['Полный экран доступен через браузер.']);return}
       settings(back,1)
-    }],
+    }]]),
     [tr('Высокая детализация','High detail')+'    '+on('detail'),toggle('detail')],
     [tr('Тряска камеры','Camera shake')+'    '+on('shake'),toggle('shake')],
     [tr('Частицы','Particles')+'    '+options.particles*50+'%',toggle('particles',3)],
     ['FPS    '+on('fps'),toggle('fps')],
-    [tr('Управление','Controls'),()=>bindings(back)],
+    ...(touch.on?[]:[[tr('Управление','Controls'),()=>bindings(back)]]),
     [tr('Язык меню    Русский','Menu language    English'),toggle('en')],
     [tr('Назад','Back'),back]
   ],back);
@@ -99,20 +99,21 @@ function bindings(back){
   page.rebind=()=>bindings(back);
 }
 function rowBox(i){
-  const home=!page.title, h=home?26:Math.min(26,(246-page.notes.length*17)/page.rows.length);
-  return {x:home?130:320,y:home?169+26*i:315-(page.rows.length-1-i)*h,w:home?182:355,h};
+  // Под палец строки выше
+  const home=!page.title, h=home?(touch.on?31:26):Math.min(touch.on?34:26,(246-page.notes.length*17)/page.rows.length);
+  return {x:home?130:320,y:home?169+h*i:315-(page.rows.length-1-i)*h,w:home?182:355,h};
 }
 function hoverPage(click=false){
   if(!page||G.fadeDir||capture)return;
-  for(let i=0;i<page.rows.length;i++){
-    const {x,y,w,h}=rowBox(i);
-    if(Math.abs(mouse.sx-x)<w/2&&Math.abs(mouse.sy-y)<h/2&&page.rows[i][1]){
-      page.index=i;
-      if(click)page.rows[i][1]();
-      return;
-    }
-  }
+  const i=rowAt(mouse.sx,mouse.sy);
+  if(i<0)return;
+  page.index=i;
+  if(click)page.rows[i][1]();
 }
+const rowAt=(px,py)=>page.rows.findIndex((row,i)=>{
+  const {x,y,w,h}=rowBox(i);
+  return row[1]&&Math.abs(px-x)<w/2&&Math.abs(py-y)<h/2;
+});
 function pageKey(code){
   if(capture){
     if(code==='Escape'){capture=null;return}

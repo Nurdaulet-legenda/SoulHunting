@@ -38,11 +38,11 @@ function inventory(){
     gear[r.gear]+(r.gear?'   ·   +20% урона':'   ·   +4 здоровья')+(r.lotus?'   ·   Белый лотос +3':''),
     'Добыто душ за поход',
     soulKinds.map((name,i)=>name+' '+(r.types[i]||0)).join('    '),
-    keyName('KeyR')+'   ·   3 энергии за 3 здоровья. Древние души ускоряют возврат силы.',
+    (touch.on?'Крест':keyName('KeyR'))+'   ·   3 энергии за 3 здоровья. Древние души ускоряют возврат силы.',
     '',
     ...r.fragments.map(id=>fragments[id].join('    ')),
     !r.fragments.length?'Фрагменты хранятся до возвращения в зал.':'',
-    'ЛКМ и ПКМ — атаки. '+keyName('Space')+' — особый приём. '+keyName('KeyE')+' — сила.'
+    touch.on?'Прицел сам находит врага. Потяни кнопку удара, чтобы целиться самому.':'ЛКМ и ПКМ — атаки. '+keyName('Space')+' — особый приём. '+keyName('KeyE')+' — сила.'
   ]);
 }
 function extract(){
@@ -139,9 +139,9 @@ function abilityMark(c,x,y,i,ready){
 function powerHud(c){
   const p=G.player;
   for(let i=0;i<8;i++)gem(c,18+i*9,62,7,i<p.energy?frost:'#486576');
-  label(c,keyName('KeyR')+'  Лечение',125,62,9,p.energy>=3?frost:dim,'Segoe UI');
-  label(c,keyName('ShiftLeft')+'   '+(p.recover?p.recover.toFixed(1):'Рывок'),61,337,11,p.recover?dim:frost);
-  if(p.comboT>0&&p.chain>1)label(c,'× '+p.chain,593,337,14,gold);
+  label(c,(touch.on?'':keyName('KeyR')+'  ')+'Лечение',125,62,9,p.energy>=3?frost:dim,'Segoe UI');
+  if(!touch.on)label(c,keyName('ShiftLeft')+'   '+(p.recover?p.recover.toFixed(1):'Рывок'),61,337,11,p.recover?dim:frost);
+  if(p.comboT>0&&p.chain>1)label(c,'× '+p.chain,...(touch.on?[206,20]:[593,337]),14,gold);
   if(p.eclipse)label(c,'Затмение  '+Math.ceil(p.eclipse),320,296,11);
   for(let i=0;i<G.run.fragments.length;i++)label(c,fragments[G.run.fragments[i]][0],17,80+i*13,9,frost,'Segoe UI','left');
 }

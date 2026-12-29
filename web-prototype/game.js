@@ -32,7 +32,8 @@ let S = 1; // во сколько раз логический экран 640×36
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   let s = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H) * dpr;
-  S = options.resolution ? options.resolution + 1 : Math.max(1,s);
+  S = options.resolution ? options.resolution + 1 : Math.max(1,Math.min(s,touch.limit));
+  canvas.style.imageRendering = touch.limit < Infinity ? 'auto' : '';
   canvas.width = Math.round(VIEW_W * S);
   canvas.height = Math.round(VIEW_H * S);
   canvas.style.width = VIEW_W * s / dpr + 'px';
@@ -619,9 +620,8 @@ function updatePlayer(p, dt) {
   let ix, iy, aim, w;
   if (G.demo) ({ ix, iy, aim, w } = demoControl(p));
   else {
-    ix = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0);
-    iy = (down('KeyS') || down('ArrowDown') ? 1 : 0) - (down('KeyW') || down('ArrowUp') ? 1 : 0);
-    aim = mouseWorld();
+    [ix, iy] = moveAxes();
+    aim = touch.on ? touchAim(p) : mouseWorld();
     w = {
       primary: mouse.left || recently('Mouse0'),
       secondary: mouse.right || recently('Mouse2'),
@@ -1150,7 +1150,7 @@ function drawHUD(c) {
   // умения
   const slots = ['primary', 'secondary', 'special', 'super'];
   const sw = 86, gap = 6, x0 = Math.round(VIEW_W / 2 - (slots.length * sw + (slots.length - 1) * gap) / 2), y0 = VIEW_H - 40;
-  slots.forEach((slot, i) => {
+  if (!touch.on) slots.forEach((slot, i) => { // на телефоне умения и перезарядка видны на самих кнопках
     const sk = hero.skills[slot], x = x0 + i * (sw + gap);
     const left = p.cds[slot], ready = left <= 0;
     panel(c, x, y0, sw, 32, ready ? '#5a8f9a' : '#3b3552');
@@ -1190,7 +1190,7 @@ function drawHUD(c) {
   }
 
   if(G.run)swampHud(c);
-  else text(c, 'F1 отладка · F2 замедление · Z зум · Esc пауза', VIEW_W - 8, 14, { size: 8, align: 'right', color: '#6d6788' });
+  else if (!touch.on) text(c, 'F1 отладка · F2 замедление · Z зум · Esc пауза', VIEW_W - 8, 14, { size: 8, align: 'right', color: '#6d6788' });
   if (G.demo) text(c, 'ДЕМО: автопилот', VIEW_W - 8, 26, { size: 8, align: 'right', color: '#8ff7ff' });
   if (G.slow) text(c, 'Замедление ×0,25', VIEW_W - 8, 38, { size: 8, align: 'right', color: '#ffcf6b' });
 
@@ -1204,6 +1204,7 @@ function drawHUD(c) {
 
 function drawCrosshair(c) {
   if (G.demo) return;
+  if (touch.on) { drawTouchAim(c); return; }
   const x = Math.round(mouse.sx), y = Math.round(mouse.sy);
   c.fillStyle = '#8ff7ff';
   c.fillRect(x - 6, y, 4, 1); c.fillRect(x + 3, y, 4, 1);
@@ -1277,13 +1278,13 @@ function drawUI(c) {
     if (G.state === 'paused') {
       c.fillStyle = 'rgba(5,4,8,0.6)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
       text(c, 'Пауза', VIEW_W / 2, VIEW_H / 2 - 10, { size: 18, bold: true, align: 'center' });
-      text(c, 'Esc: продолжить · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 14, { size: 10, align: 'center', color: '#a59fc0' });
+      text(c, touch.on ? 'Нажми кнопку паузы, чтобы продолжить' : 'Esc: продолжить · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 14, { size: 10, align: 'center', color: '#a59fc0' });
     }
     if (G.state === 'over'&&!G.run) {
       c.fillStyle = 'rgba(5,4,8,0.65)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
       text(c, 'Тьма забрала тебя', VIEW_W / 2, VIEW_H / 2 - 24, { size: 18, bold: true, align: 'center', color: '#ff8080' });
       text(c, `Души: ${G.soulsCount} · Дошёл до комнаты ${G.roomNo}`, VIEW_W / 2, VIEW_H / 2 + 2, { size: 11, align: 'center' });
-      text(c, 'Enter: ещё раз · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 24, { size: 10, align: 'center', color: '#a59fc0' });
+      text(c, touch.on ? 'Коснись экрана, чтобы начать снова' : 'Enter: ещё раз · Tab: выбор духа', VIEW_W / 2, VIEW_H / 2 + 24, { size: 10, align: 'center', color: '#a59fc0' });
     }
   }
   canvas.style.cursor=page?'default':'none';
@@ -1310,6 +1311,7 @@ function render() {
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
   drawUI(ctx);
+  drawPad();
 }
 
 // ---------- Управление экранами ----------
@@ -1364,6 +1366,7 @@ function frame(t) {
   let dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   if(dt>0)fps+=(1/dt-fps)*.06;
+  watchSpeed(dt);
   if(G.stop>0){G.stop-=dt;dt=0}
   if (G.slow) dt *= 0.25;
   if(page)page.age+=dt;
