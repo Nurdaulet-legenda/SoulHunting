@@ -149,7 +149,7 @@ async function loadAll() {
   const cache = {};
   const load = src => (cache[src] ||= loadImage(src));
   G.swamp = await load('../art/scenes/swamp.png');
-  G.hall = await load('../art/scenes/hall-2d-v2.png');
+  G.hall = await load('../art/scenes/hall-garden.png');
   G.night = await load('../art/scenes/night.png');
   G.tilesImg = await load(TM.TS.image);
   for (const def of Object.values(SPR)) {

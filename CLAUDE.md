@@ -34,7 +34,7 @@ $env:NODE_PATH=(Resolve-Path node_modules/unit-check/node_modules).Path
 node web-prototype/tests/unit.cjs msedge 42            # меню, зал, поход, сохранение, редактор
 node web-prototype/tests/unit.cjs msedge 31415 combat  # автопилот проходит пять комнат
 node web-prototype/tests/bell.cjs msedge <папка>       # Звонарь, снимки сохраняет в папку
-node web-prototype/tests/hall.cjs msedge <папка>       # зал: столкновения, точки, покупки, ворота
+node web-prototype/tests/hall.cjs msedge <папка>       # лобби: зал и сад, камера, столкновения, точки, покупки, ворота
 node web-prototype/tests/turn.cjs msedge <папка>       # Мирон: восемь сторон, струя по прицелу
 node web-prototype/tests/pixie.cjs msedge <папка>      # Pixie: приёмы, кадры, старые сохранения, походы автопилота
 ```
