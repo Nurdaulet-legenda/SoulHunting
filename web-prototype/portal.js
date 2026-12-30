@@ -12,7 +12,7 @@ function journey(plan={route:0,difficulty:1,vow:0,gear:0},focus=0){
     ['Реликвия   ·   '+gear[plan.gear],cycle('gear',gear)],
     ['Войти в портал',()=>{
       closePage(); hall.travel={plan,t:0,x:hall.p.x,y:hall.p.y};
-      hall.p.action=null;play(hall.p,'fly');
+      hall.p.action=null;play(hall.p,'fly');sfx('world.portal');
     }],
     ['Назад',closePage]
   ],closePage,[
@@ -63,7 +63,7 @@ function drawGate(c,t,near){
 function finishRun(won){
   const r=G.run;
   if(!r||r.paid)return;
-  r.paid=true;
+  r.paid=true;r.won=won;
   const total=G.soulsCount+(won?G.souls.length:0);
   const kept=(won?total:Math.ceil(total/2))*(r.vow?2:1);
   profile.bank+=kept;profile.runs++;

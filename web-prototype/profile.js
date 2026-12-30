@@ -1,6 +1,6 @@
 'use strict';
 const SAVE_KEY = 'soul-hunting.unit.1';
-const defaults = { detail:true, shake:true, particles:2, fps:false, resolution:0, en:false, bindings:{} };
+const defaults = { detail:true, shake:true, particles:2, fps:false, resolution:0, music:3, sound:3, en:false, bindings:{} };
 const fresh = () => ({ hero:'pixie', bank:0, wins:0, runs:0, ranks:{}, hearth:0, checkpoint:false });
 // Болотный дух и Жнец стали монстрами. Лучшие ранг и закалка переходят к Pixie, остальное возвращается душами.
 function withPixie(p){
@@ -25,10 +25,11 @@ try {
     if (data.version !== 1 || !data.options || (data.profile &&
         (!['pixie','moon','alchemist','swamp_spirit','fire_reaper'].includes(data.profile.hero) ||
          !Number.isSafeInteger(data.profile.bank) || !data.profile.ranks))) throw Error();
-    const {particles,resolution,bindings}=data.options;
+    const {particles,resolution,bindings,music=3,sound=3}=data.options;
     const isRecord=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
     const count=n=>Number.isSafeInteger(n)&&n>=0;
     if(![0,1,2].includes(particles)||![0,1,2].includes(resolution)||
+       ![music,sound].every(v=>[0,1,2,3,4].includes(v))||
        !isRecord(bindings)||!Object.values(bindings).every(k=>typeof k==='string'))throw Error();
     const p=data.profile;
     if(p&&(![p.bank,p.wins,p.runs,p.hearth].every(count)||!isRecord(p.ranks)||

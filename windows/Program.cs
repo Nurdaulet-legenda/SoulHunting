@@ -63,7 +63,8 @@ internal sealed class GameWindow : Form
         try
         {
             Directory.CreateDirectory(root);
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(root, "WebView2"));
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(root, "WebView2"),
+                new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required")); // music starts with the menu
             if (IsDisposed) return;
             await view.EnsureCoreWebView2Async(environment);
             if (IsDisposed) return;

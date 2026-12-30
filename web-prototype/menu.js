@@ -82,6 +82,8 @@ function settings(back,index=0){
     [tr('Тряска камеры','Camera shake')+'    '+on('shake'),toggle('shake')],
     [tr('Частицы','Particles')+'    '+options.particles*50+'%',toggle('particles',3)],
     ['FPS    '+on('fps'),toggle('fps')],
+    [tr('Музыка','Music')+'    '+options.music*25+'%',toggle('music',5)],
+    [tr('Звуки','Sounds')+'    '+options.sound*25+'%',toggle('sound',5)],
     ...(touch.on?[]:[[tr('Управление','Controls'),()=>bindings(back)]]),
     [tr('Язык меню    Русский','Menu language    English'),toggle('en')],
     [tr('Назад','Back'),back]
@@ -90,7 +92,7 @@ function settings(back,index=0){
   page.refreshDisplay=()=>settings(back,page.index);
 }
 function bindings(back){
-  const exit=()=>settings(back,6);
+  const exit=()=>settings(back,8);
   openPage(tr('Управление','Controls'),[
     ...Object.entries(controls).map(([k,v])=>[tr(...v)+'     '+keyName(k),()=>{capture=k}]),
     [tr('Сбросить','Reset'),()=>{options.bindings={};save();bindings(back)}],

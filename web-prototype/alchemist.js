@@ -59,7 +59,7 @@ const alchemistSkills={
   special(p){throwVial(p,true)},
   super(p){
     startAction(p,'inspect',{moveMul:.75,onEnd:()=>{
-      p.catalysis=CATALYSIS;
+      p.catalysis=CATALYSIS;voiceOf(p,'catalysis');
       burst(p.x,p.y,[255,196,80],18);
     }});
   }
@@ -115,6 +115,7 @@ function updateVial(b,dt){
   if(u<1)return;
   b.dead=true;
   burst(x,y+FOOT-6,b.rgb,22);
+  sfx('alchemist.'+(b.healing?'mist':'shatter'),{at:b.target,rate:b.radius>50?.84:1});
   if(b.healing){
     G.effects.push({def:b.def,name:'heal_mist',t:0,x,y:y+FOOT-28,gy:28,scale:1,ang:0,
       center:b.target,radius:b.radius});

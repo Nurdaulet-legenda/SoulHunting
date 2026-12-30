@@ -26,6 +26,9 @@ internal static class SmokeTest
         if (await core.ExecuteScriptAsync("G.state") != "\"title\"")
             throw new Exception(await core.ExecuteScriptAsync("JSON.stringify([G.state,G.error,document.body.innerText])"));
         await Check("!G.error && !saveWarning && page.rows.length===6");
+        // Sound must start without a click and be rendered by the background workers.
+        for (int i = 0; i < 200 && await core.ExecuteScriptAsync("!!sound.deck") != "true"; i++) await Task.Delay(100);
+        await Check("!sound.slow && sound.mix?.ctx.state==='running' && sound.deck?.name==='title'");
         if (resume)
         {
             await Check("profile?.hero==='moon' && page.index===0 && options.detail===false");
@@ -41,7 +44,12 @@ internal static class SmokeTest
         await Check("dispatchEvent(new KeyboardEvent('keydown',{code:'F11'}));true");
         await Task.Delay(400);
         if (window.FormBorderStyle == FormBorderStyle.None) throw new Exception("window restore failed");
+        window.WindowState = FormWindowState.Minimized;
+        await Task.Delay(700);
+        string minimized = await core.ExecuteScriptAsync("document.hidden+' '+sound.mix.ctx.state");
+        window.WindowState = FormWindowState.Normal;
+        await Task.Delay(700);
         await Check("options.detail=false;profile=fresh();profile.hero='moon';save();!saveWarning");
-        return "PASS: menu, assets, fullscreen, window restore, save";
+        return "PASS: menu, assets, sound, fullscreen, window restore, save " + minimized;
     }
 }

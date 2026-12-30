@@ -231,6 +231,7 @@ function tickAnim(a, dt) {
   const f = Math.min(Math.floor(a.anim.t / info.frame_ms), info.frames - 1);
   while (a.anim.last < f && a.action === act && a.anim.name === name) {
     a.anim.last++;
+    soundCue(a, a.anim.last);
     if (act.onFrame) act.onFrame(a.anim.last);
   }
   if (a.action !== act) return;
@@ -380,6 +381,7 @@ function updateWaves(dt) {
     }
   } else if (!G.portal.active && G.enemies.length === 0) {
     G.portal.active = true;
+    sfx('world.gate');
     const p = G.player;
     p.hp = Math.min(p.maxHp, p.hp + 2);
     if(G.run)clearSwamp();
@@ -422,6 +424,7 @@ function hurt(t, dmg, fromX, fromY, src) {
   burst(t.x, bodyY(t), t.kind === 'fire_reaper' ? (t.blue ? [110, 180, 255] : [255, 150, 70]) : [120, 230, 210], 8);
 
   if (t.hp <= 0) { kill(t); return true; }
+  voiceOf(t, 'hurt');
   if (t === G.player) {
     t.invuln = 0.8;
     G.shake = Math.max(G.shake, 4);
@@ -506,6 +509,7 @@ function shootFireball(a, x, y, ang, opts = {}) {
 
 // Угасание шара (кадры 6–7 из броска) там, где он врезался или долетел.
 function fadeFireball(b) {
+  sfx((b.star ? 'pixie' : b.scale > 1 ? 'irden' : 'fire_reaper') + '.burst', { at: b, gain: b.team === 'player' ? 1 : 0.7 });
   const name = (b.blue ? 'blue_' : '') + 'fireball_fade';
   if (b.def && b.def.animations[name]) G.effects.push({ def: b.def, name, t: 0, x: b.x, y: b.y, gy: b.gy, ang: b.ang, scale: b.scale });
 }
@@ -1371,6 +1375,7 @@ function frame(t) {
   if (G.slow) dt *= 0.25;
   if(page)page.age+=dt;
   if(!page||G.state==='title'||G.fadeDir)update(dt);
+  audioTick(dt);
   render();
   requestAnimationFrame(frame);
 }

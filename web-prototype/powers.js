@@ -18,6 +18,7 @@ function soulKind(t,i){
 }
 function takeSoul(s){
   G.soulsCount++;
+  soulSound();
   const r=G.run;
   if(!r)return;
   const type=s.type;
@@ -51,7 +52,7 @@ function extract(){
   if(!ids.length)return;
   openPage('Извлечение памяти',[
     ...ids.map(id=>[fragments[id][0],()=>{
-      r.fragments.push(id); closePage();showMessage('Вплетено в оружие   ·   '+fragments[id][0])
+      r.fragments.push(id); sfx('world.weave'); closePage();showMessage('Вплетено в оружие   ·   '+fragments[id][0])
     }]),['Уйти без фрагмента',closePage]
   ],closePage,['Одно воспоминание побеждённых духов останется с тобой до конца похода.','',
     ...ids.map(id=>fragments[id].join('    '))]);
@@ -62,6 +63,7 @@ function empower(p,t,d){
   p.strikes++;
   if(p.chain%3===0||Math.random()<.08||(p.kind==='moon'&&p.strikes%3===0)){
     d*=1.65;addText(t.x,t.y-49,'КРИТ',[255,200,95]);
+    sfx('world.crit',{at:t});
     if(r.fragments.includes('curse'))p.hp=Math.min(p.maxHp,p.hp+1);
   }
   if(r.fragments.includes('root'))t.root=1.7;
@@ -89,11 +91,13 @@ function spiritTick(p,dt,ix,iy){
     if(p.echo.left<=0){
       const a=p.echo;p.echo=null;
       burst(a.x,a.y,[143,247,255],32);
+      sfx('world.echo',{at:a});
       for(const e of G.enemies)if(alive(e)&&distanceTo(e,a)<78)hurt(e,4,a.x,a.y,p);
     }
   }
   if(!p.spawning&&recently('ShiftLeft',.15)&&!p.recover){
     pressedAt.ShiftLeft=-9;
+    voiceOf(p,'dash');
     p.dash=.17; p.recover=p.kind==='pixie'?.92:1.32;
     p.invuln=Math.max(p.invuln,.24);
     p.dx=ix||iy?ix:p.flip?-1:1;p.dy=iy;
@@ -109,7 +113,7 @@ function heal(){
   const p=G.player;
   if(p.energy<3){showMessage('Нужно 3 энергии душ');return}
   if(p.hp>=p.maxHp)return;
-  p.energy-=3;p.hp=Math.min(p.maxHp,p.hp+3);burst(p.x,p.y,[87,255,156],20);
+  p.energy-=3;p.hp=Math.min(p.maxHp,p.hp+3);burst(p.x,p.y,[87,255,156],20);sfx('world.heal');
 }
 function drawPowers(c){
   const p=G.player;
@@ -146,10 +150,10 @@ function powerHud(c){
   for(let i=0;i<G.run.fragments.length;i++)label(c,fragments[G.run.fragments[i]][0],17,80+i*13,9,frost,'Segoe UI','left');
 }
 function restoreHall(){
-  profile.bank-=12;profile.hearth=1;save();cauldronMenu();
+  profile.bank-=12;profile.hearth=1;save();sfx('world.boil');cauldronMenu();
 }
 function forge(){
   const k=profile.hero;
   profile.blades ||= {};
-  profile.bank-=8; profile.blades[k]=(profile.blades[k]||0)+1;save();armoryMenu();
+  profile.bank-=8; profile.blades[k]=(profile.blades[k]||0)+1;save();sfx('world.forge');armoryMenu();
 }

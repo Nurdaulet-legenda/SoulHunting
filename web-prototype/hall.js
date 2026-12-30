@@ -70,6 +70,7 @@ function hallTarget(){
 }
 function talk(npc){
   const hero=HEROES[npc.kind];
+  voiceOf(npc,'voice',{gain:2.2});
   openPage(hero.title,[
     ['Принять облик',()=>{
       closePage();hall.phase=.95;hall.chosen=npc;
@@ -100,7 +101,7 @@ function circleMenu(){
   const k=profile.hero,rank=profile.ranks[k]||0,cost=4+rank*3;
   openPage('Круг душ',[
     [rank===5?'Дар раскрыт':'Укрепить духа   ·   '+cost+' душ',rank<5&&profile.bank>=cost?()=>{
-      profile.bank-=cost; profile.ranks[k]=rank+1; save(); hall.pulse=1; circleMenu()
+      profile.bank-=cost; profile.ranks[k]=rank+1; save(); hall.pulse=1; sfx('world.rank'); circleMenu()
     }:null],
     ['Назад',closePage]
   ],closePage,[HEROES[k].title+'   ·   Ранг '+rank+' / 5','Свободных душ   '+profile.bank,

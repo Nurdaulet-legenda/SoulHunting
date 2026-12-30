@@ -111,7 +111,7 @@ function swampTick(dt){
   const boss=G.enemies.find(e=>e.boss&&alive(e));
   if(boss&&!boss.enraged&&boss.hp<=boss.maxHp*.5){
     boss.enraged=true;boss.speed*=1.36;
-    if(boss.kind==='fire_reaper')boss.blue=true;
+    if(boss.kind==='fire_reaper'){boss.blue=true;voiceOf(boss,'rage')}
     if(isBell(boss))breakBell(boss);
     showMessage(bossName()+'   ·   Последняя клятва');
   }
@@ -122,11 +122,13 @@ function swampTick(dt){
     for(const dx of boss?.enraged?[0,78,-78]:[0]){
       r.hazards.push({x:p.x+dx,y:p.y+FOOT,t:1.45});
     }
+    sfx('world.warn');
   }
   for(const q of r.hazards){
     q.t-=dt;
     if(q.t<=0&&!q.spent){
       q.spent=true;
+      sfx('world.poison',{at:q});
       burst(q.x,q.y-12,[170,255,88],18);
       if(footDistance(q)<34)hurt(p,1,q.x,q.y,null);
     }

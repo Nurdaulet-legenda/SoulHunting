@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true); // сохранение игры
+        settings.setMediaPlaybackRequiresUserGesture(false); // музыка в меню с первой секунды
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);

@@ -18,6 +18,7 @@ function ringBell(e){
   G.run.rings.push({x,y,r:14,rays:soundRays(x,y),src:e,passed:false});
   G.shake=Math.max(G.shake,3);
   burst(x,e.y-10,[255,205,110],16);
+  voiceOf(e,e.enraged?'toll2':'toll',{drift:0});
 }
 function toll(e){
   startAction(e,'toll',{moveMul:0,onFrame:f=>{if(animInfo(e).events.ring.includes(f))ringBell(e)}});
