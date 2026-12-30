@@ -501,4 +501,4 @@ if(require.main===module)for(const kind of Object.keys(rigs)){
   console.log('✓ '+kind+': '+Object.keys(animations).join(', ')+(sheet.cut?'   у края кадра '+sheet.cut+' точек':''));
   sheet.cut=0;
 }
-module.exports={rigs,carve,F};
+module.exports={rigs,carve,F,INK,image,at,put,solid,inside,times,point,joint,draw,K,glow,hash,dissolve,sparks,line,wave,stride,clamp,mix,twice,STEEL,TEAL,GOLD,BONE};
