@@ -27,16 +27,16 @@ function toll(e){
 function swingClapper(e){
   startAction(e,'swing',{moveMul:.12,onFrame:f=>{
     if(f!==animInfo(e).events.hit)return;
-    const p=G.player,x=e.x+(e.flip?-1:1)*SWING.x,y=e.y+FOOT;
+    const p=G.player,[x,y]=ahead(e,SWING.x,FOOT);
     debugShape({type:'circle',x,y,r:SWING.r});
     burst(x,y-4,[255,205,110],10);
     if(alive(p)&&dist(x,y,p.x,p.y+FOOT)<SWING.r)hurt(p,1,e.x,e.y,e);
   }});
   e.cd=e.enraged?rand(.8,1.1):rand(1.2,1.6);
 }
-function bellAttack(e,p,d,dx,dy){
+function bellAttack(e,p,d){
   if(e.cd2<=0&&d<TOLL_REACH-16){toll(e);return true}
-  if(d<62&&Math.abs(dy)<34){swingClapper(e);return true}
+  if(d<62){swingClapper(e);return true}
   return false;
 }
 function breakBell(e){
@@ -85,7 +85,7 @@ function drawBell(c,e){
   }
   if(e.action?.name==='swing'&&f<hit.hit){
     c.strokeStyle='#ff926b';c.fillStyle='rgba(255,120,70,.14)';c.lineWidth=1;
-    c.beginPath();c.arc(x+(e.flip?-1:1)*SWING.x,y,SWING.r,0,7);c.fill();c.stroke();
+    c.beginPath();c.arc(...ahead(e,SWING.x,FOOT),SWING.r,0,7);c.fill();c.stroke();
   }
   c.restore();
 }

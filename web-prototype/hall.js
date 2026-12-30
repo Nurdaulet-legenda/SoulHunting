@@ -62,11 +62,13 @@ const fronts=[
 ].map(([y,shape])=>({y,shape,top:Math.min(...shape.map(q=>q[1])),
   left:Math.min(...shape.map(q=>q[0])),right:Math.max(...shape.map(q=>q[0]))}));
 const homes={pixie:[circle.x,circle.y],moon:[378,308],alchemist:[148,101],crown_knight:[449,264]};
+// Куда житель смотрит, пока занят своим делом
+const views={pixie:[0,1],moon:[1,0],alchemist:[-1,-1],crown_knight:[1,0]};
 const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inhabitant(kind,x,y){
   const a=makeActor(kind,x,y,{scale:HERO_SIZE});
   play(a,'idle');
-  a.timer=1; a.home=x; a.flip=x>320;
+  a.timer=1; a.home=x; turnTo(a,0,1);
   return a;
 }
 function enterHall(){
@@ -83,9 +85,8 @@ function resident(kind){
   const a=inhabitant(kind,...homes[kind]);
   a.locked=heroLocked(kind);
   a.reach=kind==='pixie'?34:44;
-  if(kind==='alchemist')turnTo(a,-1,-1);
-  if(kind==='moon'){a.flip=false;play(a,'watch')}
-  if(kind==='crown_knight')a.flip=false;
+  turnTo(a,...views[kind]);
+  if(kind==='moon')play(a,'watch');
   return a;
 }
 function hallTarget(){
@@ -247,22 +248,18 @@ function updateResident(npc,p,dt,near){
     npc.timer=0;
   }else if(!npc.action){
     npc.timer-=dt;
+    turnTo(npc,...views[npc.kind]);
     if(npc.kind==='moon'){
       // Странник следит за серпом, затем даёт ему опуститься рядом с мечом.
-      npc.flip=false;
       play(npc,hall.time%6.6<4.95?'watch':'idle');
     }else if(npc.timer<=0){
       npc.timer=rand(2.4,4.2);
       if(npc.kind==='alchemist'){
         turnTo(npc,-1,1);startAction(npc,'inspect');
       }else if(npc.kind==='crown_knight'){ // Ратмир рубит манекен
-        npc.flip=false;npc.upward=!npc.upward;startAction(npc,npc.upward?'slash':'rise');
+        npc.upward=!npc.upward;startAction(npc,npc.upward?'slash':'rise');
       }else startAction(npc,'shine');
-    }else{
-      if(npc.kind==='alchemist')turnTo(npc,-1,-1);
-      if(npc.kind==='crown_knight')npc.flip=false;
-      play(npc,'idle');
-    }
+    }else play(npc,'idle');
   }
   tickAnim(npc,dt);
 }

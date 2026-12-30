@@ -17,9 +17,9 @@ for (const name of fs.readdirSync(SPRITES_DIR)) {
   if (!fs.statSync(dir).isDirectory() || !fs.existsSync(json)) continue;
   const data = JSON.parse(fs.readFileSync(json, 'utf8').replace(/^\uFEFF/, ''));
   // extra.json: дополнительные анимации из своих картинок (например, отдельный огненный шар)
-  const extra = path.join(dir, 'extra.json');
-  if (fs.existsSync(extra)) {
-    Object.assign(data.animations, JSON.parse(fs.readFileSync(extra, 'utf8').replace(/^\uFEFF/, '')).animations);
+  // turn.json: виды спереди, сзади и вполоборота, их рисует art/source/turn.js
+  for (const file of ['extra.json', 'turn.json'].map(f => path.join(dir, f))) {
+    if (fs.existsSync(file)) Object.assign(data.animations, JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')).animations);
   }
   out[name] = { base: `../art/sprites128/${name}/`, sheet: `../art/sprites128/${name}/sheet.png`, ...data };
   console.log(`✓ ${name}: ${Object.keys(data.animations).length} анимаций`);
@@ -28,6 +28,7 @@ for (const name of fs.readdirSync(SPRITES_DIR)) {
 fs.writeFileSync(
   path.join(__dirname, 'sprites.js'),
   '// Создано build-sprites.js из art/sprites128/*/sheet.json. Не редактировать вручную.\n' +
-    `window.SPRITES = ${JSON.stringify(out, null, 2)};\n`
+    // Числа одного списка держим в одной строке, иначе файл разрастается в разы
+    `window.SPRITES = ${JSON.stringify(out, null, 1).replace(/\[[\d\s,.-]+\]/g, list => list.replace(/\s+/g, ''))};\n`
 );
 console.log('Готово: web-prototype/sprites.js');

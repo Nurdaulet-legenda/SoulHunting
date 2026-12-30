@@ -145,7 +145,7 @@ function touchAim(p){
   touch.target=null;touch.aim=null;
   const [ix,iy]=moveAxes();
   if(ix||iy)touch.dir=[ix,iy];
-  const [dx,dy]=touch.dir||[p.flip?-1:1,0];
+  const [dx,dy]=touch.dir||facing(p);
   if(flask&&(p.action?.healing||down('Space')||recently('Space'))&&!p.action?.lockFacing)return {x:p.x,y:p.y}; // лечебный туман себе под ноги
   for(const f of fingers.values())if(f.button?.id==='primary'){
     const x=f.x-f.x0,y=f.y-f.y0,d=Math.hypot(x,y);

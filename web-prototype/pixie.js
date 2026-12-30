@@ -20,7 +20,7 @@ const pixieSkills={
   primary(p){
     startAction(p,'spark',{moveMul:.75,onFrame:f=>{
       if(f!==2)return;
-      const x=p.x+(p.flip?-16:16),y=p.y-2,angle=Math.atan2(p.aim.y-y,p.aim.x-x);
+      const [x,y]=ahead(p,16,-2),angle=Math.atan2(p.aim.y-y,p.aim.x-x);
       for(const k of p.shine>0?[-.2,0,.2]:[0])shootFireball(p,x,y,angle+k,{speed:310,dmg:1.6});
       for(const b of G.projectiles)if(b.def===p.def&&!b.star){b.star=true;b.rgb=[120,245,245];b.life=.85}
     }});

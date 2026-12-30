@@ -101,7 +101,7 @@ function spiritTick(p,dt,ix,iy){
     voiceOf(p,'dash');
     p.dash=.17; p.recover=p.kind==='pixie'?.92:1.32;
     p.invuln=Math.max(p.invuln,.24);
-    p.dx=ix||iy?ix:p.flip?-1:1;p.dy=iy;
+    [p.dx,p.dy]=ix||iy?[ix,iy]:facing(p);
     if(G.run.fragments.includes('echo'))p.echo={x:p.x,y:p.y,left:.62};
   }
   if(p.dash>0){

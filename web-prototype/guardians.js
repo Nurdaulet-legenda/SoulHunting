@@ -111,7 +111,7 @@ function hookTick(b,dt){
   }
 }
 function drawHook(c,b){
-  const e=b.src,x=e.x+(e.flip?-1:1)*20,y=e.y-2,dx=b.x-x,dy=b.y-y,n=Math.floor(Math.hypot(dx,dy)/6);
+  const e=b.src,[x,y]=ahead(e,20,-2),dx=b.x-x,dy=b.y-y,n=Math.floor(Math.hypot(dx,dy)/6);
   for(let i=1;i<n;i++){
     const u=x+dx*i/n,v=y+dy*i/n+Math.sin(i/n*Math.PI)*5;
     c.fillStyle='#0b0912';c.fillRect(Math.round(u)-2,Math.round(v)-1,4,3);
@@ -129,7 +129,7 @@ function chimeAttack(e,p,d){
     startAction(e,'ring',{moveMul:0,onFrame:f=>{
       const n=animInfo(e).events.ring.indexOf(f);
       if(n<0)return;
-      const x=e.x+(e.flip?-1:1)*26,y=e.y-18,angle=Math.atan2(bodyY(p)-y,p.x-x)+[0,.24,-.24][n]*e.strafe;
+      const [x,y]=ahead(e,26,-18+12*Math.abs(facing(e)[1])),angle=Math.atan2(bodyY(p)-y,p.x-x)+[0,.24,-.24][n]*e.strafe;
       G.projectiles.push({x,y,gy:FOOT+16,ang:angle,scale:1,def:e.def,fly:'note_fly',voice:'scarlet_bell.burst',t:0,
         vx:Math.cos(angle)*138,vy:Math.sin(angle)*138,r:6,dmg:1,team:'enemy',life:2.4,rgb:[255,196,96]});
     }});
@@ -165,7 +165,7 @@ function mawAttack(e,p,d){
     startAction(e,'slam',{moveMul:0,onFrame:f=>{
       if(f!==animInfo(e).events.slam)return;
       G.shake=Math.max(G.shake,4);
-      const x=e.x+(e.flip?-1:1)*30,y=e.y+FOOT,dx=p.x-x,dy=p.y+FOOT-y;
+      const [x,y]=ahead(e,30,FOOT),dx=p.x-x,dy=p.y+FOOT-y;
       [.4,.72,1].forEach((k,i)=>G.projectiles.push({tick:rootTick,draw:drawRootSign,src:e,def:e.def,x:x+dx*k,y:y+dy*k,gy:-90,t:.42+i*.17,full:.42+i*.17}));
     }});
     e.cd2=rand(3.6,4.8);e.cd=1.2;
@@ -198,9 +198,7 @@ function drawMobSigns(c){
     const f=frameOf(e),k=f/(events.hit||events.release||events.on||1);
     if(k>=1)continue;
     if(events.hit){
-      const x=e.x+(e.flip?-1:1)*32;
-      c.strokeStyle='#ff926b';c.lineWidth=1;
-      c.beginPath();c.ellipse(x,e.y+FOOT,38,12,0,0,7);c.stroke();
+      drawStrikeSign(c,e);
       gem(c,e.x,e.y-52,7,'#ff8754');
     }else if(name==='cast'||name==='dive'){
       if(e.aimed===undefined)continue;

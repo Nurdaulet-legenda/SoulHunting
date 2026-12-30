@@ -1,7 +1,6 @@
 'use strict';
 // Мирон Медник. Движения, отдельная пробирка и оба облака лежат на одном листе.
 const alchemistHero={
-  sides:true,
   title:'Мирон Медник',hp:10,speed:122,feet:33,
   animations:{fly:'run',spawn:'inspect',death:'hurt'},
   story:'Полевой алхимик. Белая прядь осталась после первого опыта с эктоплазмой.',
@@ -18,20 +17,6 @@ const alchemistHero={
   previewScale:{spray:1,hurt:1.9}
 };
 const VIAL_RANGE=240, SPRAY_REACH=136, CATALYSIS=7;
-// Пять нарисованных сторон от «вверх» до «вниз», влево отражаем. Пустая строка — авторский вид вбок.
-// Ракурсы рисует art/source/alchemist.js, анимации называются idle_up, run_downright и так далее.
-const SIDES=['up','upright','','downright','down'];
-function turnTo(a,dx,dy){
-  if(!HEROES[a.kind].sides){if(dx)a.flip=dx<0;return}
-  if(Math.hypot(dx,dy)<.5)return;
-  if(dx)a.flip=dx<0;
-  const turn=Math.atan2(dy,Math.abs(dx))/(Math.PI/4)+2;
-  // Небольшой запас, чтобы герой не дрожал на границе двух сторон
-  if(Math.abs(turn-SIDES.indexOf(a.side||''))>.6)a.side=SIDES[Math.round(turn)];
-}
-const sideAnim=(a,name=a.anim.name)=>a.side&&a.def.animations[name+'_'+a.side]?name+'_'+a.side:name;
-// Анфас и со спины рисунок не отражаем: лупа всегда на правом глазу
-const mirrored=a=>a.side==='up'||a.side==='down'||noFlip(a.anim.name)?false:a.flip;
 // Сопло распылителя относительно центра кадра
 const MUZZLE={up:[-18,-26],upright:[27,-16],'':[30,0],downright:[24,16],down:[0,18]};
 

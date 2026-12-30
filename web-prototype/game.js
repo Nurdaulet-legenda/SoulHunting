@@ -25,7 +25,7 @@ const world = document.createElement('canvas');
 world.width = VIEW_W; world.height = VIEW_H;
 const wctx = world.getContext('2d');
 const tmp = document.createElement('canvas');
-tmp.width = 256; tmp.height = 176;
+tmp.width = 256; tmp.height = 256;
 const tctx = tmp.getContext('2d');
 let S = 1; // во сколько раз логический экран 640×360 растянут на реальный
 
@@ -167,8 +167,13 @@ async function loadAll() {
 // Прямоугольник кадра в листе. Анимации на 16 кадров идут двумя строками по 8.
 // Для особых атак берём широкую таблицу 256×128, чтобы меч и волна не обрезались.
 // У анимаций из extra.json своя картинка, а иногда и свой размер кадра и опорная точка.
+// В turn.json кадры обрезаны по рисунку: cells хранит по шесть чисел на кадр — x, y, ширина, высота, опорная точка.
 function frameRect(def, name, i) {
   const a = def.animations[name];
+  if (a.cells) {
+    const [sx, sy, sw, sh, px, py] = a.cells.slice(i * 6, i * 6 + 6);
+    return { img: a.img, sx, sy, sw, sh, px, py };
+  }
   const per = a.frames_per_row || 8;
   if (a.wideImg) {
     const [fw, fh] = a.wide_frame_size;
@@ -370,6 +375,7 @@ function spawnEnemy(kind, opts) {
   if(G.run)opts={...opts,hp:Math.ceil(opts.hp*[.7,1,1.35][G.run.difficulty])};
   const pos = findSpawn(opts.scale || 1);
   const e = makeActor(kind, pos.x, pos.y, opts);
+  turnTo(e, G.player.x - e.x, G.player.y - e.y);
   e.spawning = true;
   startAction(e, 'spawn', { moveMul: 0, onEnd: () => { e.spawning = false; } });
   G.enemies.push(e);
@@ -467,24 +473,25 @@ function debugShape(s) { if (G.debug) G.debugShapes.push({ ...s, life: 0.2 }); }
 
 // Удар по кругу перед атакующим (взмах меча, коса).
 function hitCircle(a, ox, oy, r, dmg) {
-  const dir = a.flip ? -1 : 1, s = a.scale;
-  const cx = a.x + dir * ox * s, cy = a.y + oy * s, R = r * s;
+  const [cx, cy] = ahead(a, ox, oy), R = r * a.scale;
   debugShape({ type: 'circle', x: cx, y: cy, r: R });
   for (const t of targetsOf(a)) {
     if (alive(t) && dist(cx, cy, t.x, bodyY(t)) < R + bodyR(t)) hurt(t, dmg, a.x, a.y, a);
   }
 }
 
+const lunge = (a, step) => { const [x, y] = facing(a); moveActor(a, x * step, y * step); };
+
 // Удар полосой вперёд от x0 до x1 (выпад, меч-бумеранг, огненная волна).
 function hitBand(a, x0, x1, oy, hh, dmg, hitSet) {
   if (x1 <= x0) return;
-  const dir = a.flip ? -1 : 1, s = a.scale, cy = a.y + oy * s;
-  debugShape({ type: 'rect', x: dir > 0 ? a.x + x0 * s : a.x - x1 * s, y: cy - hh * s, w: (x1 - x0) * s, h: hh * 2 * s });
+  const [ux, uy] = facing(a), s = a.scale, cy = a.y + oy * s;
+  debugShape({ type: 'band', x: a.x, y: cy, ang: Math.atan2(uy, ux), x0: x0 * s, x1: x1 * s, hh: hh * s });
   for (const t of targetsOf(a)) {
     if (!alive(t)) continue;
-    const fx = (t.x - a.x) * dir, r = bodyR(t);
-    if (fx < x0 * s - r || fx > x1 * s + r) continue;
-    if (Math.abs(bodyY(t) - cy) > hh * s + r * 0.6) continue;
+    const dx = t.x - a.x, dy = bodyY(t) - cy, along = dx * ux + dy * uy, r = bodyR(t);
+    if (along < x0 * s - r || along > x1 * s + r) continue;
+    if (Math.abs(dy * ux - dx * uy) > hh * s + r * 0.6) continue;
     if (hitSet) { if (hitSet.has(t)) continue; hitSet.add(t); }
     hurt(t, dmg, a.x, a.y, a);
   }
@@ -492,14 +499,18 @@ function hitBand(a, x0, x1, oy, hh, dmg, hitSet) {
 
 // Бросок огненного шара. Если есть fireball_cast (бросок без нарисованного шара, см. extra.json),
 // снаряд появляется ровно там, где шар отрывается от руки, и летит туда, куда целились.
+// У каждого ракурса свой release_offset.
 function castFireball(a, release, moveMul = 0.5) {
   const name = a.def.animations.fireball_cast ? 'fireball_cast' : 'fireball';
   const info = a.def.animations[variant(a, name)];
   const relFrame = info.events && info.events.release !== undefined ? info.events.release : 3;
-  const [ox, oy] = info.release_offset || [30, 0];
   startAction(a, name, {
     moveMul,
-    onFrame: f => { if (f === relFrame) release(a.x + (a.flip ? -1 : 1) * ox * a.scale, a.y + oy * a.scale); },
+    onFrame: f => {
+      if (f !== relFrame) return;
+      const [ox, oy] = a.def.animations[sideAnim(a)].release_offset || [30, 0];
+      release(a.x + (a.flip ? -1 : 1) * ox * a.scale, a.y + oy * a.scale);
+    },
   });
 }
 
@@ -533,7 +544,7 @@ const SKILLS = {
     secondary(p) {
       startAction(p, 'thrust', {
         moveMul: 0,
-        update: (dt, f) => { if (f >= 2 && f <= 4) moveActor(p, (p.flip ? -1 : 1) * 230 * dt, 0); },
+        update: (dt, f) => { if (f >= 2 && f <= 4) lunge(p, 230 * dt); },
         onFrame: f => { if (f === 4) hitBand(p, 0, 70, -4, 14, 4); },
       });
     },
@@ -573,11 +584,6 @@ function endStealth(p, ambush) {
   startAction(p, 'reveal', { moveMul: 0.6, onEnd: () => { if (ambush) p.ambush = true; } });
 }
 
-function dirIdle(ax, ay) {
-  if (Math.abs(ay) > Math.abs(ax)) return ay < 0 ? 'idle_back' : 'idle_front';
-  return ax < 0 ? 'idle_left' : 'idle_side';
-}
-
 function mouseWorld() {
   return { x: G.cam.x + mouse.sx / G.zoom, y: G.cam.y + mouse.sy / G.zoom };
 }
@@ -598,8 +604,11 @@ function demoControl(p) {
     const dx = t.x - p.x, dy = t.y - p.y;
     if (bd > want + 20) { ix = dx / bd; iy = dy / bd; }
     else if (bd < want - 30) { ix = -dx / bd; iy = -dy / bd; }
-    else if (Math.abs(dy) > 10) iy = Math.sign(dy);
-    const aligned = Math.abs(dy) < 25;
+    else if (offLine(p, dx, dy) > 10) { // встать на линию удара
+      const [x, y] = facing(p), k = Math.sign(dy * x - dx * y);
+      ix = -y * k; iy = x * k;
+    }
+    const aligned = offLine(p, dx, dy) < 25;
     if (p.kind === 'alchemist') {
       // Для броска целимся в клетку под ногами, в том числе у крупного босса.
       aim.y=t.y+FOOT*(t.scale-1);
@@ -688,7 +697,7 @@ function updatePlayer(p, dt) {
   }
 
   if (!p.action) {
-    const n = p.stealth > 0 ? 'stealth_outline' : p.moving ? 'fly' : dirIdle(ax, ay);
+    const n = p.stealth > 0 ? 'stealth_outline' : p.moving ? 'fly' : 'idle';
     play(p, variant(p, n));
   }
   tickAnim(p, dt);
@@ -697,7 +706,7 @@ function updatePlayer(p, dt) {
 // ---------- Враги ----------
 function enemyAttack(e, p, d, dx, dy) {
   const s = e.scale;
-  if (isBell(e)) return bellAttack(e, p, d, dx, dy);
+  if (isBell(e)) return bellAttack(e, p, d);
   if (MOBS[e.kind]) return MOBS[e.kind].attack(e, p, d, dx, dy);
   if (e.kind === 'swamp_spirit') {
     if (d < 60 * s) {
@@ -705,10 +714,10 @@ function enemyAttack(e, p, d, dx, dy) {
       e.cd = rand(1.0, 1.6);
       return true;
     }
-    if (d < 110 && Math.abs(dy) < 25) {
+    if (d < 110 && offLine(e, dx, dy) < 25) {
       startAction(e, 'thrust', {
         moveMul: 0,
-        update: (dt, f) => { if (f >= 2 && f <= 4) moveActor(e, (e.flip ? -1 : 1) * 200 * dt, 0); },
+        update: (dt, f) => { if (f >= 2 && f <= 4) lunge(e, 200 * dt); },
         onFrame: f => { if (f === 4) hitBand(e, 0, 70, -4, 14, 1); },
       });
       e.cd = rand(1.8, 2.6);
@@ -722,7 +731,7 @@ function enemyAttack(e, p, d, dx, dy) {
     e.cd = rand(1.2, 1.8);
     return true;
   }
-  if (e.boss && e.cd2 <= 0 && Math.abs(dy) < 40 * s && d < 200 * s) {
+  if (e.boss && e.cd2 <= 0 && offLine(e, dx, dy) < 40 * s && d < 200 * s) {
     const hit = new Set();
     startAction(e, 'flame_wave', {
       moveMul: 0,
@@ -755,10 +764,10 @@ function updateEnemy(e, dt) {
     const seen = p && !p.dead && !(p.stealth > 0);
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (seen) {
-      e.flip = dx < 0;
+      turnTo(e, dx, dy);
       if (!(e.cd <= 0 && enemyAttack(e, p, d, dx, dy))) {
         const chase = () => { [mx, my] = G.run ? pursue(e, p, dx / d, dy / d) : [dx / d, dy / d]; };
-        if (isBell(e)) { if (d > 46 || Math.abs(dy) > 20) chase(); }
+        if (isBell(e)) { if (d > 46) chase(); }
         else if (e.kind === 'swamp_spirit' || MOBS[e.kind]?.near) { if (d > (MOBS[e.kind]?.near || 36) * e.scale) chase(); }
         else {
           const pref = e.boss ? 150 : MOBS[e.kind]?.range || 170;
@@ -775,7 +784,7 @@ function updateEnemy(e, dt) {
         e.wanderT = rand(0.8, 2);
         const a = rand(0, Math.PI * 2), go = Math.random() < 0.6;
         e.wx = go ? Math.cos(a) * 0.5 : 0; e.wy = go ? Math.sin(a) * 0.5 : 0;
-        if (go) e.flip = e.wx < 0;
+        if (go) turnTo(e, Math.cos(a), Math.sin(a));
       }
       mx = e.wx; my = e.wy;
     }
@@ -952,9 +961,6 @@ function drawSprite(c, r, x, y, flip, s, alpha, flash, rot = 0) {
   c.restore();
 }
 
-// Анимации «парение анфас/в профиль/со спины/влево» уже нарисованы под своё направление: их не отражаем.
-const noFlip = name => /idle_(front|side|back|left)$/.test(name);
-
 function actorOpacity(a) {
   if (a.kind!=='alchemist') return 1;
   if (a.action?.name==='spawn') return Math.min(1,a.anim.t/350);
@@ -1105,7 +1111,7 @@ function drawWorld(c) {
 function drawDebugWorld(c, actors) {
   c.lineWidth = 1;
   for (const a of actors) {
-    const r = frameRect(a.def, a.anim.name, frameOf(a)), s = sizeOf(a);
+    const r = frameRect(a.def, sideAnim(a), frameOf(a)), s = sizeOf(a);
     const flip = mirrored(a);
     const left = flip ? a.x - (r.sw - r.px) * s : a.x - r.px * s;
     c.strokeStyle = 'rgba(255,0,255,0.6)';
@@ -1121,7 +1127,7 @@ function drawDebugWorld(c, actors) {
   c.strokeStyle = 'rgba(255,220,0,0.9)';
   for (const d of G.debugShapes) {
     if (d.type === 'circle') { c.beginPath(); c.arc(d.x, d.y, d.r, 0, Math.PI * 2); c.stroke(); }
-    else c.strokeRect(d.x, d.y, d.w, d.h);
+    else { c.save(); c.translate(d.x, d.y); c.rotate(d.ang); c.strokeRect(d.x0, -d.hh, d.x1 - d.x0, d.hh * 2); c.restore(); }
   }
 }
 

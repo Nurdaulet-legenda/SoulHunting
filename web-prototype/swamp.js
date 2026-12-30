@@ -162,9 +162,7 @@ function swampDetails(c){
       for(let j=-2;j<=2;j++)gem(c,e.x+j*7,e.y-37*e.scale-3*(j%2===0),j?6:10,gold);
     }
     if(e.action&&['slash','thrust','scythe','fireball_cast','flame_wave'].includes(e.action.name)&&frameOf(e)<5){
-      const x=e.x+(e.flip?-1:1)*32*e.scale;
-      c.strokeStyle='#ff926b';c.lineWidth=1;
-      c.beginPath();c.ellipse(x,e.y+FOOT*e.scale,38*e.scale,12*e.scale,0,0,7);c.stroke();
+      drawStrikeSign(c,e);
       gem(c,e.x,e.y-34*e.scale,7,'#ff8754');
     }
   }
