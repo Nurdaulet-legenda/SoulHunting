@@ -20,6 +20,7 @@
 | Фрагменты, рывок, лечение, инвентарь | powers.js |
 | Зал: точки, столкновения, меню усилений / ворота и награды | hall.js / portal.js |
 | Герои Pixie / Лунный странник | pixie.js / moon.js |
+| Заставка студии Datadir при запуске | intro.js, видео art/intro/datadir.mp4 |
 | Меню и настройки / сохранение | menu.js / profile.js |
 | Телефон: джойстик, кнопки, автоприцел | touch.js |
 | Голоса и инструменты / запуск звуков, громкость / партитуры | synth.js / audio.js / music.js |
@@ -28,7 +29,7 @@
 Игра загружает листы 128×128 из `art/sprites128`. После правки оригинала в `art/sprites`: `node art/source/to-128.js`, затем `node web-prototype/build-sprites.js`. `sprites128` и `sprites.js` руками не править. Pixie собирает `art/source/pixie.js` из `pixie.gif`. Свои листы рисуют `art/source/moon.js` и `art/source/bell.js`, ракурсы Мирона `art/source/alchemist.js`. Новый скрипт подключи в index.html до game.js. Новому действию героя или врага добавь строку в CUES (audio.js) и рецепт `<персонаж>.<действие>` в synth.js.
 
 ## Проверка
-Тесты независимы, запускай их одновременно. Нужны Node и Edge, личное сохранение игрока они не трогают. PowerShell из корня, первая строка нужна один раз:
+Тесты независимы, запускай их одновременно. Нужны Node и Edge, личное сохранение игрока они не трогают. Адрес с любым параметром открывается без заставки, для меню бери ?nointro. PowerShell из корня, первая строка нужна один раз:
 
 ```powershell
 npm.cmd install --prefix ./node_modules/unit-check playwright-core --no-audit --no-fund
@@ -40,6 +41,7 @@ node web-prototype/tests/hall.cjs msedge <папка>       # лобби: зал
 node web-prototype/tests/turn.cjs msedge <папка>       # Мирон: восемь сторон, струя по прицелу
 node web-prototype/tests/pixie.cjs msedge <папка>      # Pixie: приёмы, кадры, старые сохранения, походы автопилота
 node web-prototype/tests/touch.cjs msedge <папка>      # телефон: касания, джойстик, автоприцел, кнопки, поворот
+node web-prototype/tests/intro.cjs msedge <папка>      # заставка: до конца, пропуск, сломанное видео, путь приложений
 node web-prototype/tests/audio.cjs msedge <папка>      # звук: кадры ударов, голоса, музыка сцен; пишет .wav для прослушивания
 ```
 
