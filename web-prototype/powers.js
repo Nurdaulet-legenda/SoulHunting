@@ -2,7 +2,8 @@
 const traits={
   pixie:'Лёгкое пламя   ·   рывок перезаряжается быстрее',
   alchemist:'Полевая медицина   ·   распыление лечит при первом попадании',
-  moon:'Серебряный край   ·   каждый третий удар критический'
+  moon:'Серебряный край   ·   каждый третий удар критический',
+  crown_knight:'Кровь короля   ·   раны прибавляют до 40% урона'
 };
 const fragments={
   ember:['Уголь горна','После удара цель горит 2 секунды.'],
@@ -14,7 +15,7 @@ const soulKinds=['обычная','огненная','болотная','про�
 function soulKind(t,i){
   if(t.boss)return i===0?5:i<4?4:0;
   if(G.roomNo===4&&!i)return 3;
-  return i?0:t.kind==='fire_reaper'?1:2;
+  return i?0:t.kind==='fire_reaper'||t.kind==='scarlet_bell'?1:2;
 }
 function takeSoul(s){
   G.soulsCount++;

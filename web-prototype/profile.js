@@ -24,7 +24,7 @@ try {
   const data = JSON.parse(localStorage.getItem(SAVE_KEY));
   if (data) {
     if (data.version !== 1 || !data.options || (data.profile &&
-        (!['pixie','moon','alchemist','swamp_spirit','fire_reaper'].includes(data.profile.hero) ||
+        (!['pixie','moon','alchemist','crown_knight','swamp_spirit','fire_reaper'].includes(data.profile.hero) ||
          !Number.isSafeInteger(data.profile.bank) || !data.profile.ranks))) throw Error();
     const {particles,resolution,bindings,music=3,sound=3}=data.options;
     const isRecord=o=>!!o&&typeof o==='object'&&!Array.isArray(o);

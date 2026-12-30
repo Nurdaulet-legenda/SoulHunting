@@ -6,11 +6,12 @@ function encounter(n){
   const ringer={kind:'bell_ringer',opts:{team:'enemy',hp:36,speed:62,boss:true,body:22}};
   const guard=()=>mob('swamp_spirit',5+n,52+n*3);
   const ember=()=>mob('fire_reaper',4+n,48);
+  const [hook,chime,moth,maw]=['night_hook','scarlet_bell','grave_moth','root_maw'].map(kind=>()=>({kind,opts:mobStats(kind,n)}));
   switch(n){
-    case 1:return [[guard(),ember(),guard()]];
-    case 2:return [[guard(),ember(),pick([guard,ember])()],[ember(),guard()]];
-    case 3:return [[ringer,ember()]];
-    case 4:return [[guard(),ember(),ember()],[guard(),guard(),ember()]];
+    case 1:return [[guard(),ember(),hook()]];
+    case 2:return [[guard(),moth(),pick([hook,ember])()],[moth(),guard()]];
+    case 3:return [[ringer,chime()]];
+    case 4:return [[maw(),ember(),hook()],[guard(),chime(),moth()]];
     case 5:return [[mob('fire_reaper',55,51,1.65)]];
     default:return [];
   }

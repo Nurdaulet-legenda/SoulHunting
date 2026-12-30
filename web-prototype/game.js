@@ -3,7 +3,7 @@
 // Комнаты подземелья, волны врагов, души с поверженных врагов, портал в следующую комнату.
 // Каждая 5-я комната с боссом.
 //
-// Параметры адреса (для проверки): ?hero=pixie|moon|alchemist|swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
+// Параметры адреса (для проверки): ?hero=pixie|moon|alchemist|crown_knight|swamp_spirit|fire_reaper  &room=5  &debug  &demo  &skip=8  &zoom=2
 
 // ---------- Константы ----------
 const VIEW_W = 640, VIEW_H = 360, TILE = 32;
@@ -25,7 +25,7 @@ const world = document.createElement('canvas');
 world.width = VIEW_W; world.height = VIEW_H;
 const wctx = world.getContext('2d');
 const tmp = document.createElement('canvas');
-tmp.width = 256; tmp.height = 144;
+tmp.width = 256; tmp.height = 176;
 const tctx = tmp.getContext('2d');
 let S = 1; // во сколько раз логический экран 640×360 растянут на реальный
 
@@ -95,6 +95,7 @@ const HEROES = {
   pixie: pixieHero,
   moon: moonHero,
   alchemist: alchemistHero,
+  crown_knight: ratmirHero,
   swamp_spirit: {
     title: 'Болотный дух', monster: true,
     hp: 12, speed: 125,
@@ -194,15 +195,15 @@ function makeActor(kind, x, y, o = {}) {
 }
 const bodyY = a => a.y - 4 * a.scale;
 // У пешего героя ступни совпадают с точкой столкновения, у духов тень ниже.
-const actorY = a => a.y + (FOOT - (HEROES[a.kind]?.feet ?? FOOT)) * a.scale;
-const shadowY = a => a.y + (HEROES[a.kind]?.feet ? FOOT : GROUND) * a.scale;
+const actorY = a => a.y + (FOOT - (castOf(a)?.feet ?? FOOT)) * a.scale;
+const shadowY = a => a.y + (castOf(a)?.feet ? FOOT : GROUND) * a.scale;
 const bodyR = a => a.body * a.scale;
 const alive = a => a && !a.dead && !a.spawning && !a.remove;
 const targetsOf = a => (a.team === 'player' ? G.enemies : [G.player]);
 
 const animInfo = a => a.def.animations[a.anim.name];
 function play(a, name, restart = false) {
-  name = HEROES[a.kind]?.animations?.[name] || name;
+  name = castOf(a)?.animations?.[name] || name;
   if (!a.def.animations[name]) name = a.def.animations['idle'] ? 'idle' : Object.keys(a.def.animations)[0];
   if (a.anim.name === name && !restart) return;
   a.anim.name = name; a.anim.t = 0; a.anim.last = -1;
@@ -335,6 +336,7 @@ function startRoom(n) {
 }
 
 function enemyOpts(kind, n) {
+  if (MOBS[kind]) return mobStats(kind, n);
   return kind === 'swamp_spirit'
     ? { hp: 7 + n, speed: 62, team: 'enemy' }
     : { hp: 5 + Math.round(n * 0.8), speed: 48, team: 'enemy' };
@@ -347,7 +349,7 @@ function buildWaves(n) {
     const wave = [];
     const size = Math.min(2 + n + w, 7);
     for (let i = 0; i < size; i++) {
-      const kind = Math.random() < 0.4 ? 'fire_reaper' : 'swamp_spirit';
+      const kind = pick(n < 2 ? ['swamp_spirit', 'fire_reaper', 'night_hook'] : ['swamp_spirit', 'fire_reaper', ...Object.keys(MOBS)]);
       wave.push({ kind, opts: enemyOpts(kind, n) });
     }
     waves.push(wave);
@@ -411,6 +413,7 @@ function hurt(t, dmg, fromX, fromY, src) {
   let d = dmg * (src && src.blue ? 1.5 : 1);
   if(G.run)d*=t===G.player?[.7,1,1.35][G.run.difficulty]:G.run.gear?1.2:1;
   if(G.run&&t!==G.player)d=empower(G.player,t,d);
+  if(src?.kind==='crown_knight')d*=wrath(src);
   if (src && src.ambush) {
     d *= 2; src.ambush = false;
     addText(src.x, src.y - 46, 'ЗАСАДА ×2', [143, 247, 255]);
@@ -422,8 +425,9 @@ function hurt(t, dmg, fromX, fromY, src) {
   const kb = t.boss ? 40 : 170;
   t.kbx = Math.cos(ang) * kb; t.kby = Math.sin(ang) * kb;
   addText(t.x, t.y - 34 * t.scale, fmt(d), t === G.player ? [255, 107, 107] : [255, 240, 220]);
-  burst(t.x, bodyY(t), t.kind === 'fire_reaper' ? (t.blue ? [110, 180, 255] : [255, 150, 70]) : [120, 230, 210], 8);
+  burst(t.x, bodyY(t), MOBS[t.kind] ? MOBS[t.kind].blood : t.kind === 'fire_reaper' ? (t.blue ? [110, 180, 255] : [255, 150, 70]) : [120, 230, 210], 8);
 
+  if(src?.rage>0)restoreHealth(src,.3); // в ярости каждый удар возвращает силы
   if (t.hp <= 0) { kill(t); return true; }
   voiceOf(t, 'hurt');
   if (t === G.player) {
@@ -447,7 +451,7 @@ function kill(t) {
   if (t !== G.player) {
     if(G.run){
       G.run.kills++;
-      G.run.drops.add(t.kind==='fire_reaper'?'ember':'root');
+      G.run.drops.add(MOBS[t.kind]?.drop||(t.kind==='fire_reaper'?'ember':'root'));
       if(t.boss)G.run.drops.add('echo');
       if(G.roomNo===4)G.run.drops.add('curse');
     }
@@ -510,7 +514,7 @@ function shootFireball(a, x, y, ang, opts = {}) {
 
 // Угасание шара (кадры 6–7 из броска) там, где он врезался или долетел.
 function fadeFireball(b) {
-  sfx((b.star ? 'pixie' : b.scale > 1 ? 'irden' : 'fire_reaper') + '.burst', { at: b, gain: b.team === 'player' ? 1 : 0.7 });
+  sfx(b.voice || (b.star ? 'pixie' : b.scale > 1 ? 'irden' : 'fire_reaper') + '.burst', { at: b, gain: b.team === 'player' ? 1 : 0.7 });
   const name = (b.blue ? 'blue_' : '') + 'fireball_fade';
   if (b.def && b.def.animations[name]) G.effects.push({ def: b.def, name, t: 0, x: b.x, y: b.y, gy: b.gy, ang: b.ang, scale: b.scale });
 }
@@ -520,6 +524,7 @@ const SKILLS = {
   pixie:pixieSkills,
   moon:moonSkills,
   alchemist:alchemistSkills,
+  crown_knight:ratmirSkills,
   swamp_spirit: {
     primary(p) {
       startAction(p, 'slash', { onFrame: f => { if (f === 4) hitCircle(p, 34, -6, 38, 3); } });
@@ -603,6 +608,12 @@ function demoControl(p) {
       else if (bd<VIAL_RANGE) w.primary=true;
       if (p.action?.healing || w.special) { ix=iy=0; aim={x:p.x,y:p.y}; }
     }
+    else if (p.kind === 'crown_knight') {
+      if (p.cds.super <= 0 && bd < 120) w.super = true;
+      else if (p.cds.special <= 0 && bd < 66) w.special = true;
+      else if (p.cds.secondary <= 0 && bd > 60 && bd < 150) w.secondary = true;
+      else if (aligned && bd < 88) w.primary = true;
+    }
     else if (p.cds.super <= 0 && !p.blue && !p.stealth && G.time > 3) w.super = true;
     else if (aligned && p.cds.special <= 0 && bd < (p.kind === 'pixie' ? 55 : 170)) w.special = true;
     else if (bd < (p.kind === 'pixie' ? 200 : 70)) w.primary = true;
@@ -639,12 +650,13 @@ function updatePlayer(p, dt) {
   if(!G.run&&p.eclipse>0)p.eclipse-=dt;
   if(p.shine>0)p.shine-=dt;
   if(p.catalysis>0)p.catalysis-=dt;
+  if(p.rage>0)p.rage-=dt;
   if(G.run)spiritTick(p,dt,ix,iy);
   p.aim = aim;
   const ax = aim.x - p.x, ay = aim.y - bodyY(p);
 
   if (!p.action || !p.action.lockFacing) turnTo(p, ax, ay);
-  const mul = p.action ? p.action.moveMul : 1;
+  const mul = (p.action ? p.action.moveMul : 1) * (p.rage > 0 ? 1.15 : 1);
   p.moving = len > 0 && mul > 0;
   moveActor(p, (ix * hero.speed * mul + p.kbx) * dt, (iy * hero.speed * mul + p.kby) * dt);
   const damp = Math.exp(-10 * dt);
@@ -685,6 +697,7 @@ function updatePlayer(p, dt) {
 function enemyAttack(e, p, d, dx, dy) {
   const s = e.scale;
   if (isBell(e)) return bellAttack(e, p, d, dx, dy);
+  if (MOBS[e.kind]) return MOBS[e.kind].attack(e, p, d, dx, dy);
   if (e.kind === 'swamp_spirit') {
     if (d < 60 * s) {
       startAction(e, 'slash', { moveMul: 0.2, onFrame: f => { if (f === 4) hitCircle(e, 34, -6, 36, 1); } });
@@ -745,9 +758,9 @@ function updateEnemy(e, dt) {
       if (!(e.cd <= 0 && enemyAttack(e, p, d, dx, dy))) {
         const chase = () => { [mx, my] = G.run ? pursue(e, p, dx / d, dy / d) : [dx / d, dy / d]; };
         if (isBell(e)) { if (d > 46 || Math.abs(dy) > 20) chase(); }
-        else if (e.kind === 'swamp_spirit') { if (d > 36 * e.scale) chase(); }
+        else if (e.kind === 'swamp_spirit' || MOBS[e.kind]?.near) { if (d > (MOBS[e.kind]?.near || 36) * e.scale) chase(); }
         else {
-          const pref = e.boss ? 150 : 170;
+          const pref = e.boss ? 150 : MOBS[e.kind]?.range || 170;
           if (d < pref - 40) { mx = -dx / d; my = -dy / d; }
           else if (d > pref + 40) chase();
           else { mx = -dy / d * e.strafe * 0.7; my = dx / d * e.strafe * 0.7; }
@@ -788,6 +801,7 @@ function updateEnemy(e, dt) {
 function updateProjectiles(dt) {
   for (const b of G.projectiles) {
     if (b.vial) { updateVial(b,dt); continue; }
+    if (b.tick) { b.tick(b,dt); continue; } // крюк Ловца и корни Корнееда летят по своим правилам
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.t += dt;
     if (b.life <= 0) { b.dead = true; fadeFireball(b); }
     if (Math.random() < dt*15*options.particles && G.particles.length<300) G.particles.push({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-25, 5), life: 0.3, max: 0.3, rgb: b.rgb, size: 2 });
@@ -955,10 +969,11 @@ function drawActor(c, a) {
   if (a.anim.name === 'stealth_outline') alpha = 0.9;
   if (a === G.player && a.invuln > 0 && !a.dead && Math.floor(G.time * 14) % 2) alpha *= 0.45;
   if (a.catalysis>0) glow(c,a.x,a.y,48,'#ffad46',.5);
+  if (a.rage>0) glow(c,a.x,a.y,54,'#ff4a2c',.42+.12*Math.sin(G.time*9));
   // Струя вверх идёт от нас, поэтому рисуется за героем
   const spray = a.anim.name==='spray', away = a.side==='up' || a.side==='upright';
   if (spray && away) drawSpray(c,a,f);
-  drawSprite(c, r, a.x, actorY(a), mirrored(a), a.scale, alpha, a.flash > 0 && (HEROES[a.kind]?.flash || true));
+  drawSprite(c, r, a.x, actorY(a), mirrored(a), a.scale, alpha, a.flash > 0 && (castOf(a)?.flash || true));
   if (spray && !away) drawSpray(c,a,f);
 }
 
@@ -998,6 +1013,7 @@ function drawPortal(c, p) {
 
 function drawProjectile(c, b) {
   if (b.vial) { drawVial(c,b); return; }
+  if (b.draw) { b.draw(c,b); return; }
   c.fillStyle = 'rgba(0,0,0,0.3)';
   c.beginPath(); c.ellipse(b.x, b.y + b.gy, b.r, b.r * 0.35, 0, 0, Math.PI * 2); c.fill();
   const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 3);
@@ -1006,7 +1022,7 @@ function drawProjectile(c, b) {
   c.fillStyle = g;
   c.beginPath(); c.arc(b.x, b.y, b.r * 3, 0, Math.PI * 2); c.fill();
   // спрайт шара из extra.json: поворачиваем по направлению полёта (шагами по 22,5°, чтобы пиксели не дрожали)
-  const name = (b.blue ? 'blue_' : '') + 'fireball_fly';
+  const name = b.fly || (b.blue ? 'blue_' : '') + 'fireball_fly';
   const info = b.def && b.def.animations[name];
   if (info) {
     const f = Math.floor(b.t * 1000 / info.frame_ms) % info.frames;
@@ -1051,6 +1067,7 @@ function drawWorld(c) {
 
   const actors = [G.player, ...G.enemies];
   for (const a of actors) drawShadow(c, a);
+  drawMobSigns(c);
 
   const list = [];
   for (const a of actors) list.push({ y: shadowY(a), draw: () => drawActor(c, a) });
@@ -1172,6 +1189,7 @@ function drawHUD(c) {
   const superT = p.blue ? { v: p.blueT / 6, rgb: [110, 180, 255], label: 'Синее пламя ×1,5' }
     : p.catalysis > 0 ? { v: p.catalysis / CATALYSIS, rgb: [255, 196, 80], label: 'Катализ · урон и радиус реагента ×1,5' }
     : p.stealth > 0 ? { v: p.stealth / 5, rgb: [143, 247, 255], label: 'Невидим' }
+    : p.rage > 0 ? { v: p.rage / RAGE, rgb: [255, 110, 80], label: 'Ярость · урон ×1,4 · удары лечат' }
     : p.shine > 0 ? { v: p.shine / 6, rgb: [120, 245, 245], label: 'Сияние: три искры' } : null;
   if (superT) {
     const w = 180, x = VIEW_W / 2 - w / 2, y = y0 - 14;

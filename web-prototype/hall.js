@@ -61,7 +61,7 @@ const fronts=[
   ...braziers.map(([x])=>brazier(x))
 ].map(([y,shape])=>({y,shape,top:Math.min(...shape.map(q=>q[1])),
   left:Math.min(...shape.map(q=>q[0])),right:Math.max(...shape.map(q=>q[0]))}));
-const homes={pixie:[circle.x,circle.y],moon:[378,308],alchemist:[148,101]};
+const homes={pixie:[circle.x,circle.y],moon:[378,308],alchemist:[148,101],crown_knight:[449,264]};
 const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inhabitant(kind,x,y){
   const a=makeActor(kind,x,y,{scale:HERO_SIZE});
@@ -85,6 +85,7 @@ function resident(kind){
   a.reach=kind==='pixie'?34:44;
   if(kind==='alchemist')turnTo(a,-1,-1);
   if(kind==='moon'){a.flip=false;play(a,'watch')}
+  if(kind==='crown_knight')a.flip=false;
   return a;
 }
 function hallTarget(){
@@ -196,7 +197,7 @@ function hallWalls(p){
   }
   p.x=nx;p.y=ny;
 }
-// В зале видны сразу все трое. На лестнице плавно переходим к прежней камере сада.
+// В зале видны сразу все духи. На лестнице плавно переходим к прежней камере сада.
 function hallView(){
   const {p}=hall,u=clamp((p.y-308)/116,0,1),k=u*u*(3-2*u);
   const w=VIEW_W/(1+(GARDEN_ZOOM-1)*k),h=w*VIEW_H/VIEW_W;
@@ -254,9 +255,12 @@ function updateResident(npc,p,dt,near){
       npc.timer=rand(2.4,4.2);
       if(npc.kind==='alchemist'){
         turnTo(npc,-1,1);startAction(npc,'inspect');
+      }else if(npc.kind==='crown_knight'){ // Ратмир рубит манекен
+        npc.flip=false;npc.upward=!npc.upward;startAction(npc,npc.upward?'slash':'rise');
       }else startAction(npc,'shine');
     }else{
       if(npc.kind==='alchemist')turnTo(npc,-1,-1);
+      if(npc.kind==='crown_knight')npc.flip=false;
       play(npc,'idle');
     }
   }
@@ -362,7 +366,7 @@ function drawHall(c){
   }
   const list=[...residents,p].map(a=>[a.y,()=>drawInhabitant(c,a,snap)]);
   for(const {y,shape,top,left,right} of fronts){
-    // Из троих за мебель может зайти только тот, кем управляет игрок.
+    // За мебель может зайти только тот, кем управляет игрок.
     if(p.y>=y||p.y<top-8||p.x<=left-28||p.x>=right+28)continue;
     list.push([y,()=>{
       c.save();c.beginPath();for(const q of shape)c.lineTo(...q);c.closePath();c.clip();backdrop();c.restore();
@@ -415,7 +419,7 @@ function drawInhabitant(c,a,snap){
   const sy=feet?a.y-feet*scale:a.y-36*HERO_SIZE+Math.sin(hall.time*2+a.home)*1.5;
   c.save();c.translate(a.x,a.y);c.scale(1,.25);
   glow(c,0,0,30*scale,'#030513',.8);c.restore();
-  glow(c,a.x,sy,44*scale,a.locked?'#c6c6c6':a.kind==='moon'?'#a99bff':'#8ff4ff',a.locked?.17:.28);
+  glow(c,a.x,sy,44*scale,a.locked?'#c6c6c6':a.kind==='moon'?'#a99bff':a.kind==='crown_knight'?'#ff9a6a':'#8ff4ff',a.locked?.17:.28);
   c.save();c.translate(snap(a.x),snap(sy));
   if(a.locked)c.filter=lockedFilter;
   drawSprite(c,frameRect(a.def,sideAnim(a),frameOf(a)),0,0,mirrored(a),scale,actorOpacity(a),false);
