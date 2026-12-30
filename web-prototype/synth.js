@@ -729,6 +729,52 @@ function synth(){
       wind(b,{dur:1.6,f:[[0,250],[.5,1600],[1.6,400]],q:.9,a:swell(.35,1.6),gain:.4});
       return twinkle(b,[69,74,77],.4,.13,.25,1.6);
     }],
+    // Заставка студии: папка падает, шуршит, открывается, из неё выпрыгивает олень, складывается название
+    'intro.drop':[1,.8,()=>{
+      const b=buf(.5);
+      thump(b,{f:190,to:78,dur:.22,gain:1});
+      return wind(b,{dur:.16,f:[[0,2400],[.16,600]],q:.7,a:decay(.002,.03),gain:.4});
+    }],
+    'intro.rustle':[1,.3,()=>{
+      const b=buf(.55);
+      [0,.09,.19,.29].forEach((at,i)=>{
+        wind(b,{at,dur:.1,f:[1500,2300,1700,2600][i],q:.8,a:swell(.025,.1),gain:.6});
+        thump(b,{at,f:150,to:100,dur:.05,gain:.3});
+      });
+      return b;
+    }],
+    'intro.open':[1,.5,()=>{
+      const b=buf(1.5);
+      tone(b,{dur:.08,f:[[0,260],[.08,760]],a:swell(.015,.08),gain:.6});
+      wind(b,{dur:.8,f:[[0,900],[.8,3600]],q:1.2,a:swell(.12,.8),gain:.16});
+      [74,78,81,86].forEach((n,i)=>ring(b,{at:.04+i*.05,f:hz(n),parts:GLASS,gain:.3,long:.7}));
+      return b;
+    }],
+    'intro.peek':[1,.5,()=>{
+      const b=buf(.4);
+      [66,69].forEach((n,i)=>tone(b,{at:i*.13,dur:.12,f:[[0,hz(n)*.94],[.05,hz(n)]],a:decay(.008,.035),gain:.7}));
+      return b;
+    }],
+    'intro.jump':[1,.5,()=>{
+      const b=buf(.5);
+      wind(b,{dur:.26,f:[[0,500],[.2,3200],[.26,1800]],q:1.1,a:swell(.12,.26),gain:.4});
+      return tone(b,{dur:.24,f:[[0,hz(57)],[.2,hz(74)],[.24,hz(74)]],a:swell(.1,.24),gain:.5});
+    }],
+    'intro.hoof':[1,.45,()=>{
+      const b=buf(.3);
+      [0,.06].forEach((at,i)=>{
+        ring(b,{at,f:i?470:410,parts:[[1,1,.03],[2.31,.5,.016],[3.9,.3,.008]],gain:.7});
+        thump(b,{at,f:170,to:110,dur:.06,gain:.4});
+      });
+      return b;
+    }],
+    'intro.letter':[1,.4,()=>ring(wind(buf(.4),{dur:.02,f:3000,a:decay(.001,.004),gain:.2}),{f:hz(74),parts:[[1,1,.07],[2,.35,.05],[4.1,.2,.02]],gain:.7})],
+    'intro.logo':[1,.7,()=>{
+      const b=buf(2.6);
+      [50,57,62,66,69,74].forEach((n,i)=>ring(b,{at:i*.03,f:hz(n),parts:[[1,1,.5],[2,.4,.35],[3,.16,.2],[4.1,.1,.1]],gain:.5}));
+      [86,93,90,98].forEach((n,i)=>ring(b,{at:.14+i*.11,f:hz(n),parts:GLASS,gain:.16})); // звёздочки вокруг названия
+      return b;
+    }],
     'ui.move':[1,.13,()=>ring(buf(.16),{f:hz(86),parts:GLASS,long:.12})],
     'ui.pick':[1,.32,()=>{
       const b=buf(.8);

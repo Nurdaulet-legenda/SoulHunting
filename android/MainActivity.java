@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
             if (url.startsWith(ORIGIN)) {
                 String path = request.getUrl().getPath().substring(1);
                 try {
-                    return new WebResourceResponse(mime(path), path.endsWith(".png") ? null : "utf-8",
+                    return new WebResourceResponse(mime(path), path.endsWith(".png") || path.endsWith(".mp4") ? null : "utf-8",
                             200, "OK", headers, getAssets().open(path));
                 } catch (IOException missing) {
                     // ниже ответ 404
@@ -81,6 +81,7 @@ public final class MainActivity extends Activity {
     private static String mime(String path) {
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".js")) return "text/javascript";
+        if (path.endsWith(".mp4")) return "video/mp4";
         return "text/html";
     }
 

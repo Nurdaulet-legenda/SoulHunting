@@ -12,7 +12,7 @@ const path=require('node:path');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-    await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?nointro');
     await p.waitForFunction(()=>G.state==='title');
     const log=await p.evaluate(()=>{
       const out=[];

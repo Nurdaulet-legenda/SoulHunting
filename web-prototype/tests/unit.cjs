@@ -15,7 +15,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     const key=k=>p.keyboard.press(k);
     const state=async name=>p.waitForFunction(n=>G.state===n&&!G.fadeDir,name);
-    await p.goto(file('index'));
+    await p.goto(file('index')+'?nointro');
     await state('title');
     assert.equal(await p.evaluate(()=>page.index),1);
     await p.mouse.click(195,331); // settings
@@ -189,7 +189,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       if(player.y<=y||player.y+FOOT>G.room.ph-32)throw Error('collision');
       localStorage.setItem(SAVE_KEY,'{"version":999}');
     });
-    await p.goto(file('index'));await state('title');
+    await p.goto(file('index')+'?nointro');await state('title');
     assert.equal(await p.evaluate(()=>!!saveWarning&&!profile),true);
     await p.goto(file('editor'));
     await p.waitForFunction(()=>window.TileMap&&window.MAPS&&document.querySelector('canvas').width>0);

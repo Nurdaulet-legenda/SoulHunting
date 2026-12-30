@@ -1380,7 +1380,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-loadAll()
+Promise.all([loadAll(), playIntro()])
   .then(() => {
     if (!window.MAPS && !window.MAPS_MISSING) G.error = 'maps.js не читается, в тексте ошибка. Комнаты строятся случайно';
     if(params.has('room')||params.has('hero'))toSelect();else titleScreen();

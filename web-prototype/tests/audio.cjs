@@ -57,7 +57,7 @@ check(true,'удары звучат в кадр попадания');
       p.on('pageerror',e=>errors.push(e.message));
       p.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text())});
       if(save)await p.addInitScript(s=>localStorage.setItem('soul-hunting.unit.1',s),JSON.stringify(save));
-      await p.goto(url);await p.waitForFunction(()=>G.state==='title');
+      await p.goto(url+'?nointro');await p.waitForFunction(()=>G.state==='title');
       return p;
     };
     const wake=async p=>{await p.mouse.click(5,5);await p.waitForFunction(()=>sound.mix?.ctx.state==='running')};

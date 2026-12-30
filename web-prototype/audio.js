@@ -115,11 +115,11 @@ if(desktop||mobileApp)wakeSound();
 
 // ---------- Расчёт сэмплов ----------
 // Сначала инструменты меню, затем герой, зал, болото и стражи: к каждой сцене звук уже готов.
-// Начинаем после загрузки рисунков, чтобы не задерживать появление меню.
+// Начинаем с заставкой, а без неё после загрузки рисунков, чтобы не задерживать появление меню.
 function loadSounds(){
-  const order=['ui','inst.choir','inst.drone','inst.box','inst.harp','inst.bell','inst.cello','inst.chant','inst.water','inst.whisper',
+  const order=[...(intro.on?['intro']:[]),'ui','inst.choir','inst.drone','inst.box','inst.harp','inst.bell','inst.cello','inst.chant','inst.water','inst.whisper',
     'inst.air','inst.piano','inst.pad','inst.flute',profile?.hero||'pixie','world','inst.clean','inst.kick','inst.snare','inst.hat',
-    'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','bell_ringer','irden'];
+    'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','bell_ringer','irden','intro'];
   const place=id=>order.findIndex(p=>id===p||id.startsWith(p+'.'));
   const queue=Object.keys(sound.count).sort((a,b)=>place(a)-place(b))
     .flatMap(id=>Array.from({length:sound.count[id]},(_,v)=>id+'#'+v));
@@ -163,15 +163,19 @@ function musicScene(){
   return 'title';
 }
 let volume='';
-function mixTick(){
-  const m=sound.mix,{ctx}=m,now=ctx.currentTime,glide=(p,v,t)=>p.setTargetAtTime(v,now,t);
+function setVolume(m){
+  const glide=(p,v)=>p.setTargetAtTime(v,m.ctx.currentTime,.08);
   const key=options.music+' '+options.sound;
   if(key!==volume){
     volume=key;
     const [mv,sv]=[options.music,options.sound].map(v=>(v/4)**1.6);
-    for(const g of [m.music,m.musicWet])glide(g.gain,mv*.8,.08);
-    glide(m.sfx.gain,sv*1.35,.08);
+    for(const g of [m.music,m.musicWet])glide(g.gain,mv*.8);
+    glide(m.sfx.gain,sv*1.35);
   }
+}
+function mixTick(){
+  const m=sound.mix,{ctx}=m,now=ctx.currentTime,glide=(p,v,t)=>p.setTargetAtTime(v,now,t);
+  setVolume(m);
   const quiet=(page||G.state==='paused')&&G.state!=='title'&&G.state!=='over';
   const cut=quiet?900:G.state==='play'&&G.player?.eclipse>0?650:15500;
   if(cut!==m.cut){m.cut=cut;for(const f of m.muffles)glide(f.frequency,cut,.18)}
@@ -199,8 +203,9 @@ function mixTick(){
 // ---------- Каждый кадр ----------
 let seenPage=null,seenRow=0,pace=0,foot=-1;
 function audioTick(dt){
-  if(G.state==='loading')return;
+  if(G.state==='loading'&&!intro.on)return;
   if(!sound.total)loadSounds();
+  if(intro.on){if(sound.mix)setVolume(sound.mix);return} // музыка меню ждёт конца заставки
   // Меню: перемещение по строкам и любая смена страницы
   if(page!==seenPage){if(sound.mix)sfx('ui.pick',{drift:0})}
   else if(page&&page.index!==seenRow)sfx('ui.move',{drift:0});

@@ -13,7 +13,7 @@ const path=require('node:path');
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     const shot=async name=>{if(dir)await p.screenshot({path:path.join(dir,name+'.png')})};
-    await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?nointro');
     await p.waitForFunction(()=>G.state==='title');
     await p.evaluate(()=>{
       closePage();profile=fresh();profile.wins=1;profile.bank=100;save();enterHall();

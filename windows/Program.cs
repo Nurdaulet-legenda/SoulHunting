@@ -105,6 +105,7 @@ internal sealed class GameWindow : Form
                 {
                     ".png" => "image/png",
                     ".js" => "text/javascript; charset=utf-8",
+                    ".mp4" => "video/mp4",
                     _ => "text/html; charset=utf-8"
                 };
                 request.Response = environment.CreateWebResourceResponse(assembly.GetManifestResourceStream(name),

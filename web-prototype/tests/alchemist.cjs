@@ -15,7 +15,7 @@ const path=require('node:path');
     p.setDefaultTimeout(12000);
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-    await p.goto(url);await state('title');
+    await p.goto(url+'?nointro');await state('title');
     await p.evaluate(()=>collection(2));
     assert.equal(await p.evaluate(()=>page.title),'Мирон Медник');
     await shot('miron-collection');

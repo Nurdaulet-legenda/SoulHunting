@@ -48,6 +48,7 @@ $skip = 'editor.js', 'map-photo.js', 'build-sprites.js'
 $game = @(Get-Item "$root\web-prototype\index.html") +
   @(Get-ChildItem "$root\web-prototype\*.js" | Where-Object { $skip -notcontains $_.Name }) +
   @(Get-ChildItem "$root\art\scenes\*.png" | Where-Object { 'hall.png', 'hall-2d-v2.png' -notcontains $_.Name }) +
+  @(Get-ChildItem "$root\art\intro\*.mp4") +
   @(Get-Item "$root\art\tiles\tileset.png") +
   @(Get-ChildItem "$root\art\sprites128\*\*.png")
 foreach ($f in $game) {

@@ -13,7 +13,7 @@ const path=require('node:path');
       p.setDefaultTimeout(12000);
       p.on('pageerror',e=>errors.push(e.message));
       p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-      await p.goto(url);await p.waitForFunction(()=>G.state==='title');
+      await p.goto(url+'?nointro');await p.waitForFunction(()=>G.state==='title');
       return p;
     };
     // Арена без волн: враг стоит в нужном месте и не двигается

@@ -21,7 +21,7 @@ const ORIGIN='https://game.soul-hunting.invalid/';
       const type={'.png':'image/png','.js':'text/javascript','.html':'text/html'}[path.extname(file)];
       return route.fulfill({contentType:type+'; charset=utf-8',body:fs.readFileSync(file)});
     });
-    await p.goto(packed?ORIGIN+'web-prototype/index.html':pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await p.goto((packed?ORIGIN+'web-prototype/index.html':pathToFileURL(path.resolve(__dirname,'../index.html')).href)+'?nointro');
     await p.waitForFunction(()=>G.state==='title');
     const cdp=await context.newCDPSession(p),down=new Map();
     const send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...down].map(([id,[x,y]])=>({x,y,id}))});

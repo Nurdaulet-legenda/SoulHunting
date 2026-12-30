@@ -62,7 +62,7 @@ const path=require('node:path');
       await shot('turn-'+name);
     }
     // Зал: настоящие клавиши
-    await p.goto(url);await p.waitForFunction(()=>G.state==='title'&&!G.fadeDir);
+    await p.goto(url+'?nointro');await p.waitForFunction(()=>G.state==='title'&&!G.fadeDir);
     await p.evaluate(()=>{profile=null});
     await p.reload();await p.waitForFunction(()=>G.state==='title'&&!G.fadeDir);
     await p.keyboard.press('Enter');await p.waitForFunction(()=>G.state==='hall'&&!G.fadeDir);

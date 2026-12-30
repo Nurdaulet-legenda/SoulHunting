@@ -120,6 +120,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseHunt()
 addEventListener('resize',()=>{if(portrait())pauseHunt()});
 // Кнопка «Назад» на Android. false — игра уже на главном экране, приложение можно закрыть.
 function backButton(){
+  if(intro.on){intro.skip();return true}
   if(capture){capture=null;return true}
   if(page){
     if(page.back){page.back();return true}

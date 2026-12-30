@@ -45,7 +45,7 @@ function titleScreen(){
       tr('В ночь потопа король забрал имена своих подданных.','The king took every name on the night of the flood.'),
       tr('Теперь лишь духи помнят дорогу к трону.','Only the spirits remember the way to the throne.'),
       tr('Охоться за отголосками. Верни имена забытым.','Hunt their echoes. Restore the forgotten names.'),
-      '','Nurdaulet-legenda   ·   '+tr('Бета 0.4.1','Beta 0.4.1')
+      '','Datadir Game Studio   ·   Nurdaulet-legenda   ·   '+tr('Бета 0.4.1','Beta 0.4.1')
     ])],
     ...(desktop?[[tr('Выход','Exit'),()=>desktop.postMessage('exit')]]:[])
   ],null);
