@@ -1,7 +1,7 @@
 # Soul Hunting — Session Summary
 
 ## 1. Информация о проекте
-Soul Hunting — Бета 0.4.1 (раньше Unit 1.00.2 Codex). 30 декабря 2026, Asia/Qyzylorda. [Репозиторий](https://github.com/Nurdaulet-legenda/SoulHunting), [рабочая ветка](https://github.com/Nurdaulet-legenda/SoulHunting/tree/beta/0.4.1). Сессию начал Codex (до ee2aa1c), продолжил Claude Code. Последнее проверенное изменение игры — временный зал по рисунку автора lobby_decorated.png с тремя героями. HTML, JavaScript, Canvas 2D, локальные PNG, localStorage. Node.js нужен для разработки и тестов.
+Soul Hunting — Бета 0.4.1 (раньше Unit 1.00.2 Codex). 30 декабря 2026, Asia/Qyzylorda. [Репозиторий](https://github.com/Nurdaulet-legenda/SoulHunting), [рабочая ветка](https://github.com/Nurdaulet-legenda/SoulHunting/tree/beta/0.4.1). Сессию начал Codex (до ee2aa1c), продолжил Claude Code. Последнее проверенное изменение игры — все персонажи поворачиваются в восемь сторон. HTML, JavaScript, Canvas 2D, локальные PNG, localStorage. Node.js нужен для разработки и тестов.
 
 ## 2. Что было сделано
 - Проверены три исходных коммита, README, документация, листы, архивы, карта, код редактора и разница между тремя прототипами. Разработка продолжается в web-prototype.
@@ -23,6 +23,7 @@ Soul Hunting — Бета 0.4.1 (раньше Unit 1.00.2 Codex). 30 декаб�
 
 - У семи персонажей свои звуки, музыки три: меню, лобби и бой, у стражей она с гитарным риффом и соло. Всё рассчитывает synth.js, файлов нет. Громкость музыки и звуков меняется в настройках отдельно.
 - Набор автора Guardians-128 в игре: герой Ратмир стоит у манекена справа и доступен сразу, Ночной ловец, Алый звонарь, Могильная моль и Корнеед встречаются в болоте. [Все вместе](../art/previews/unit-guardians.png). Движения кроме ожидания собраны из авторского рисунка скриптом.
+- Pixie, Странник, Ратмир, шесть обычных монстров, Звонарь и Ирден поворачиваются в восемь сторон, как Мирон. [Все стороны](../art/previews/unit-sides.png). Удары идут туда, куда повёрнут персонаж. Жители зала заняты своим делом и оборачиваются к гостю.
 
 ## 3. Что работает
 В Edge проверены меню, переход в зал, смена героя, портал, стрельба, удар меча, карты, проходы, тайник, победа и гибель, повышение ранга, повторный запуск и доступ к редактору. Снимки [меню](../art/previews/unit-menu.png), [зала](../art/previews/lobby-decorated.png), [боя](../art/previews/unit-swamp.png) и [Звонаря](../art/previews/unit-bell.png). Приложение для Windows запускается, закрывается и восстанавливает сохранение после перезапуска.
@@ -55,6 +56,8 @@ Soul Hunting — Бета 0.4.1 (раньше Unit 1.00.2 Codex). 30 декаб�
 | art/sprites128/alchemist/, web-prototype/alchemist.js, web-prototype/tests/alchemist.cjs | Лист и разметка из Alchemist-128.zip, приёмы и проверки |
 | art/source/guardians.js, art/sprites128/{crown_knight,night_hook,scarlet_bell,grave_moth,root_maw}/ | Авторские листы из Guardians-128.zip и движения, собранные из них |
 | web-prototype/guardians.js, tests/guardians.cjs | Ратмир, четыре монстра и их проверки |
+| art/source/turn.js, art/source/turn/, art/sprites128/*/turn.{png,json} | Рисование сторон десяти персонажей и готовые листы |
+| web-prototype/facing.js, tests/facing.cjs | Поворот, взгляд, точка удара и их проверка |
 | art/source/{pixie.gif,pixie.js,gif.js,to-128.js}, art/sprites128/, web-prototype/pixie.js, tests/pixie.cjs | Pixie, перевод листов в 128×128 и проверки |
 | art/source/bell.js, art/sprites/bell_ringer/ | Рисование Звонаря и готовый лист |
 | web-prototype/bell.js, tests/bell.cjs | Бой со Звонарём, обход колонн и их проверки |
@@ -83,6 +86,7 @@ node web-prototype/tests/bell.cjs msedge
 node web-prototype/tests/hall.cjs msedge dist/lobby-check
 node web-prototype/tests/pixie.cjs msedge
 node web-prototype/tests/guardians.cjs msedge
+node web-prototype/tests/facing.cjs msedge
 node web-prototype/tests/alchemist.cjs msedge dist/miron-check
 node web-prototype/tests/unit.cjs msedge 42 alchemist
 node web-prototype/tests/unit.cjs msedge 31415 alchemist
@@ -108,6 +112,8 @@ intro.cjs смотрит заставку до конца с диска и с а
 
 guardians.cjs делает 29 проверок: размер и скорость Ратмира, кадры ударов и урон Ратмира, прибавка за раны, ярость, крюк, волны звона, пикирование, корни и способы от них уйти, выбор в зале и сохранение, старый режим, 40 походов автопилота. После подключения набора прошли все остальные тесты. audio.cjs с записью файлов запускай отдельно от других: вместе с тремя браузерами вкладке не хватило памяти.
 
+facing.cjs сверяет 4396 кадров сторон с видом вбок, бьёт каждым приёмом шести героев и каждой атакой восьми врагов и стражей в восемь сторон, проверяет выпад, волну Ирдена и жителей зала. С папкой сохраняет альбом стоек и ударов. После поворотов прошли все наборы: facing, combat, guardians, pixie, bell, unit, hall, touch, turn, alchemist, audio, intro. На этом компьютере не запускай больше двух-трёх сразу: при шести браузерах страница не успевает открыться за 12 секунд.
+
 audio.cjs проверяет сэмплы на брак, совпадение 28 ударов с кадром попадания, озвучку каждого приёма, смену музыки по сценам, ширину стерео в лобби, громкость, старое сохранение и паузу свёрнутой игры. Если указать папку, туда лягут .wav: voice-<персонаж> со всеми звуками подряд и music-<сцена>.
 
 pixie.cjs делает 16 проверок и 40 походов автопилота. Баланс Звонаря (до появления Pixie) мерил автопилот, по 24 боя на каждое сочетание героя, сложности и рывка, при итоговых 36 здоровья босса. На «Страннике» и «Охотнике» побеждали все, на «Кошмаре» Болотный дух взял 18 из 24 без рывка и 21 с рывком, Жнец 22 и 22, Лунный странник 24 и 24. Бой длится 11–19 секунд, рывок уменьшал полученный урон у всех троих. Один бой Странника на лёгкой сложности не закончился за 120 секунд: автопилот упёрся в колонну, враг оставался достижим.
@@ -123,7 +129,7 @@ pixie.cjs делает 16 проверок и 40 походов автопило
 Ирден, король болота. Нарисуй ему собственный лист по образцу art/source/bell.js, дай самостоятельные атаки с честным контуром опасности и вторую фазу. Проверь три сложности, трёх героев, награду и открытие Странника. Комнату 5 старого режима не меняй. Обнови обе передачи.
 
 ## 13. Состояние GitHub
-Набор Guardians-128 закоммичен локально поверх afc7b6b, на GitHub beta/0.4.1 остаётся 04d3978. В рабочей папке лежат чужие незакоммиченные файлы: шесть героев в art/sprites (gaspar, magpie, onfrid, osip, trickster, veda) с art/source/heroes*.js, docs/STORY.md, папки cut и sprites, decor.py, extract.py, lobby_*.png в корне. `node art/source/to-128.js` перенесёт листы этих героев в игру, поэтому не запускай его, пока они не подключены.
+Поворот в восемь сторон закоммичен локально: рисунки 8346a93, код 28bcba0, метка before-360 стоит на ed09842. Набор Guardians-128 тоже только локально, на GitHub beta/0.4.1 остаётся 04d3978. В рабочей папке лежат чужие незакоммиченные файлы: шесть героев в art/sprites (gaspar, magpie, onfrid, osip, trickster, veda) с art/source/heroes*.js, docs/STORY.md, папки cut и sprites, decor.py, extract.py, lobby_*.png в корне. `node art/source/to-128.js` перенесёт листы этих героев в игру, поэтому не запускай его, пока они не подключены.
 
 Перед заменой лобби локальный HEAD был abfa43f, на GitHub beta/0.4.1 — 04d3978. Код и тесты временного лобби сохранены в 9a8d68c. Отправку в origin не выполняли.
 

@@ -19,6 +19,7 @@
 | Звонарь, кольца звона, обход колонн | bell.js |
 | Фрагменты, рывок, лечение, инвентарь | powers.js |
 | Зал: точки, столкновения, меню усилений / ворота и награды | hall.js / portal.js |
+| Стороны персонажей, взгляд, точка удара | facing.js |
 | Герои Pixie / Лунный странник | pixie.js / moon.js |
 | Герой Ратмир, четыре монстра и их атаки, предупреждения на полу | guardians.js |
 | Заставка студии Datadir при запуске | intro.js, видео art/intro/datadir.mp4 |
@@ -27,7 +28,7 @@
 | Голоса и инструменты / запуск звуков, громкость / партитуры | synth.js / audio.js / music.js |
 | Карты и редактор | maps.js, tilemap.js, editor.js |
 
-Игра загружает листы 128×128 из `art/sprites128`. После правки оригинала в `art/sprites`: `node art/source/to-128.js`, затем `node web-prototype/build-sprites.js`. `sprites128` и `sprites.js` руками не править. Pixie собирает `art/source/pixie.js` из `pixie.gif`. Свои листы рисуют `art/source/moon.js` и `art/source/bell.js`, ракурсы Мирона `art/source/alchemist.js`, движения Ратмира и четырёх монстров `art/source/guardians.js` (их `sheet.png` в sprites128 — авторские из Guardians-128.zip, не менять). Новый скрипт подключи в index.html до game.js. Новому действию героя или врага добавь строку в CUES (audio.js) и рецепт `<персонаж>.<действие>` в synth.js.
+Игра загружает листы 128×128 из `art/sprites128`. После правки оригинала в `art/sprites`: `node art/source/to-128.js`, затем `node web-prototype/build-sprites.js`. `sprites128` и `sprites.js` руками не править. Pixie собирает `art/source/pixie.js` из `pixie.gif`. Свои листы рисуют `art/source/moon.js` и `art/source/bell.js`, ракурсы Мирона `art/source/alchemist.js`, ракурсы остальных `art/source/turn.js` (пишет `turn.png` и `turn.json`; после изменения движений запусти снова), движения Ратмира и четырёх монстров `art/source/guardians.js` (их `sheet.png` в sprites128 — авторские из Guardians-128.zip, не менять). Новый скрипт подключи в index.html до game.js. Новому действию героя или врага добавь строку в CUES (audio.js) и рецепт `<персонаж>.<действие>` в synth.js.
 
 ## Проверка
 Тесты независимы, запускай их одновременно. Нужны Node и Edge, личное сохранение игрока они не трогают. Адрес с любым параметром открывается без заставки, для меню бери ?nointro. PowerShell из корня, первая строка нужна один раз:
@@ -40,6 +41,7 @@ node web-prototype/tests/unit.cjs msedge 31415 combat  # автопилот пр
 node web-prototype/tests/bell.cjs msedge <папка>       # Звонарь, снимки сохраняет в папку
 node web-prototype/tests/hall.cjs msedge <папка>       # лобби: зал и сад, камера, столкновения, точки, покупки, ворота
 node web-prototype/tests/turn.cjs msedge <папка>       # Мирон: восемь сторон, струя по прицелу
+node web-prototype/tests/facing.cjs msedge <папка>     # все персонажи: восемь сторон, удары по взгляду, альбом снимков
 node web-prototype/tests/pixie.cjs msedge <папка>      # Pixie: приёмы, кадры, старые сохранения, походы автопилота
 node web-prototype/tests/guardians.cjs msedge <папка>  # Ратмир и четыре монстра: удары, зал, старый режим, походы автопилота
 node web-prototype/tests/touch.cjs msedge <папка>      # телефон: касания, джойстик, автоприцел, кнопки, поворот

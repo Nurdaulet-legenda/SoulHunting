@@ -20,7 +20,7 @@
 
 В игре есть музыка и звуки. В браузере они включаются после первого нажатия. Громкость меняется в настройках: строки «Музыка» и «Звуки».
 
-[Снимок зала](art/previews/lobby-decorated.png) · [Алхимик в бою](art/previews/unit-alchemist.png) · [Ратмир и новые монстры](art/previews/unit-guardians.png) · [Бой](art/previews/unit-swamp.png) · [Звонарь](art/previews/unit-bell.png) · [Сводка и тесты](docs/SESSION_SUMMARY.md) · [Что осталось](docs/ROADMAP.md)
+[Снимок зала](art/previews/lobby-decorated.png) · [Алхимик в бою](art/previews/unit-alchemist.png) · [Ратмир и новые монстры](art/previews/unit-guardians.png) · [Все стороны](art/previews/unit-sides.png) · [Бой](art/previews/unit-swamp.png) · [Звонарь](art/previews/unit-bell.png) · [Сводка и тесты](docs/SESSION_SUMMARY.md) · [Что осталось](docs/ROADMAP.md)
 
 ### Телефон и планшет на Android
 Та же игра одним файлом `Soul Hunting.apk`, около 15 МБ. Нужен Android 8 или новее. Интернет не нужен, разрешений приложение не просит.
@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File windows/build.ps1 -Shortcut
 | `art/sketches/` | Наброски: фото рисунков с бумаги |
 | `art/source/` | Исходники генератора спрайтов: `gen.js`, `frames.json`, кадры в `svg/` |
 | `art/sprites/` | Оригиналы спрайт-листов PNG и их разметка JSON |
-| `art/sprites128/` | Игровые листы 128×128. Мирон взят из Alchemist-128.zip, его ракурсы рисует `art/source/alchemist.js`. Ратмир и четыре монстра взяты из Guardians-128.zip, их движения рисует `art/source/guardians.js`. Остальные листы готовит `art/source/to-128.js` |
+| `art/sprites128/` | Игровые листы 128×128. Мирон взят из Alchemist-128.zip, его ракурсы рисует `art/source/alchemist.js`. Ратмир и четыре монстра взяты из Guardians-128.zip, их движения рисует `art/source/guardians.js`. Виды спереди, сзади и вполоборота (`turn.png`) рисует `art/source/turn.js`. Остальные листы готовит `art/source/to-128.js` |
 | `art/previews/` | Превью для проверки: `preview.html` показывает анимации, `map_room<N>.png` — фото карт |
 | `art/tiles/` | Тайлы карты: `tileset.png`. Его рисуешь сам |
 | `web-prototype/` | Игра в браузере: комнаты, враги, души, босс. Редактор карт `editor.html` |
