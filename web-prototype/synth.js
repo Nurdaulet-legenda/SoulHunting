@@ -735,7 +735,6 @@ function synth(){
 
   // ---------- Инструменты для music.js ----------
   // Каждая нота рассчитана в нескольких высотах, остальные получаются небольшой сменой скорости.
-  const at22=make=>{SR=22050;return make()};
   function choir(n,say){
     const dur=8.5,x=buf(dur);
     for(let v=0;v<6;v++)tone(x,{dur,f:hz(n)*2**(between(-9,9)/1200),type:'saw',a:1,vib:between(.002,.0045),rate:between(4.2,5.8),rise:1.5,gain:.2});
@@ -752,12 +751,13 @@ function synth(){
     for(const [r,q,g] of [[118,3,.5],[215,3.5,.55],[430,3,.4],[760,3,.25],[2300,1.5,.1]])mix(b,filter(x.slice(),'bp',r,q),0,g);
     return shape(b,a);
   }
-  function pluck(n,dur,soft){
+  // fill — форма, которую струне задаёт щипок: шум для арфы, пила для электрогитары
+  function pluck(n,dur,soft,t60=dur*.95,fill=noise){
     const b=buf(dur),period=SR/hz(n),s=.5,len=Math.floor(period-s-.1),frac=period-len-s,ap=(1-frac)/(1+frac);
     const line=new Float32Array(len);
-    for(let i=0;i<len;i++)line[i]=noise();
+    for(let i=0;i<len;i++)line[i]=fill(i/len);
     for(let k=0;k<soft;k++)for(let i=0;i<len;i++)line[i]=(line[i]+line[(i+len-1)%len])/2;
-    const keep=.001**(1/(hz(n)*dur*.95));
+    const keep=.001**(1/(hz(n)*t60));
     let old=0,px=0,py=0;
     for(let i=0,j=0;i<b.length;i++){
       const v=line[j],low=(v+old)*.5*keep;old=v;
@@ -771,12 +771,11 @@ function synth(){
     for(let i=0;i<x;i++)out[i]=b[i]*Math.sin(Math.PI/2*i/x)+b[n+i]*Math.cos(Math.PI/2*i/x);
     return out;
   };
-  const roots=(name,notes,level,make)=>{for(const n of notes)bank['inst.'+name+'.'+n]=[1,level,()=>at22(()=>make(n))]};
-  const one=(name,count,level,make,looped)=>{bank['inst.'+name]=[count,level,v=>at22(()=>make(v)),looped]};
+  const roots=(name,notes,level,make,count=1,rate=22050)=>{for(const n of notes)bank['inst.'+name+'.'+n]=[count,level,v=>{SR=rate;return make(n,v)}]};
+  const one=(name,count,level,make,looped,rate=22050)=>{bank['inst.'+name]=[count,level,v=>{SR=rate;return make(v)},looped]};
   roots('choir',[40,46,52,58,64,70],.5,n=>choir(n,'uo'));
   roots('chant',[43,50,57,64],.6,n=>choir(n,'ao'));
   roots('cello',[38,44,50,56,62,68,74],.6,n=>bowed(n,5.2,t=>Math.min(1,t/.16)*(.82+.18*Math.sin(Math.min(1,t/2.6)*Math.PI))*Math.min(1,Math.max(0,(5.2-t)/1)),.05));
-  roots('spicc',[33,38,44,50,57],.7,n=>bowed(n,.6,t=>Math.min(1,t/.012)*Math.exp(-t/.13),.22));
   roots('harp',[38,45,52,59,66,73,80],.6,n=>pluck(n,4.2,n<56?6:3));
   roots('box',[74,81,88],.45,n=>{
     const b=buf(3.2);
@@ -788,36 +787,99 @@ function synth(){
     ring(b,{f:hz(n),parts:BRONZE,gain:.5,long:1.6});
     return wind(b,{dur:.1,f:[[0,3000],[.1,700]],q:.7,a:decay(.001,.018),gain:.2});
   });
-  roots('organ',[38,45,52,59,66],.5,n=>{
-    const b=buf(6),f=hz(n);
-    for(const [r,g] of [[.5,.35],[1,1],[2,.65],[3,.42],[4,.36],[6,.16],[8,.16]])for(const c of [-2.5,2.5])
-      if(f*r<SR*.4)tone(b,{dur:6,f:f*r*2**(c/1200),a:1,vib:.0012,rate:5.9,gain:g*.3});
-    wind(b,{dur:.12,f:Math.min(f*4,4000),q:3,a:decay(.01,.03),gain:.15});
-    return shape(b,t=>Math.min(1,t/.07)*Math.min(1,Math.max(0,(6-t)/1.2)));
+  // ---------- Лобби: войлочное фортепиано, мягкие струнные, флейта ----------
+  roots('piano',[34,41,48,55,62,69,76,83],.55,n=>{
+    const b=buf(4.8),f=hz(n),parts=[],long=2.6*2**((60-n)/24);
+    for(let k=1;k<=12&&f*k<8000;k++){ // у каждой ноты две чуть расстроенные струны: быстрая и долгая
+      const r=k*Math.sqrt((1+.0004*k*k)/1.0004),g=Math.exp(-k*.52)*(k===7?.4:1);
+      parts.push([r,g,long*.28/(1+k*.12)],[r*1.0006,g*.45,long/(1+k*.25)]);
+    }
+    wind(b,{dur:.05,f:Math.min(900,f*2),q:.8,a:decay(.002,.011),gain:.05});
+    return shape(ring(b,{f,parts,gain:.6}),t=>Math.min(1,t/.007));
   });
-  roots('horn',[38,45,52,59],.7,n=>{
-    const b=buf(3.2);
-    for(const c of [-6,0,7])tone(b,{dur:3.2,f:hz(n)*2**(c/1200),type:'saw',a:1,vib:.002,rate:4.6,rise:1,gain:.33});
-    filter(b,'lp',[[0,260],[.14,1500],[.9,1000],[3.2,320]],.9);
-    return drive(shape(b,t=>Math.min(1,t/.06)*Math.min(1,Math.max(0,(3.2-t)/1.6))),1.6);
+  roots('pad',[45,52,59,66],.45,n=>{
+    const dur=8,b=buf(dur);
+    for(let v=0;v<5;v++)tone(b,{dur,f:hz(n)*2**(between(-10,10)/1200),type:'saw',a:1,vib:between(.001,.003),rate:between(3.5,5),rise:1.5,gain:.2});
+    filter(filter(b,'lp',900,.5),'lp',1600,.5);
+    return shape(b,t=>Math.min(1,t/1.3)**1.5*Math.min(1,Math.max(0,(dur-t)/2.6))**1.4);
   });
-  one('taiko',3,.95,v=>{
-    const b=buf(1.5),f=[120,132,112][v];
-    thump(b,{f,to:54,dur:.7,gain:1});
-    ring(b,{f:f*.98,parts:[[1,.4,.16],[1.59,.45,.12],[2.14,.4,.09],[2.92,.35,.07],[4.1,.25,.05]],gain:.8});
-    return wind(b,{dur:.12,f:[[0,1900],[.12,600]],q:.6,a:decay(.001,.022),gain:.7}); // шлепок кожи слышен и на маленьких колонках
+  roots('flute',[60,66,72,78],.5,n=>{
+    const dur=4.6,b=buf(dur),f=hz(n);
+    for(const [r,g] of [[1,1],[2,.3],[3,.13],[4,.04]])tone(b,{dur,f:f*r,a:1,vib:.0045,rate:4.9,rise:.9,gain:g*.5});
+    wind(b,{dur,f:f*2,q:1.2,a:t=>.35+Math.exp(-t/.05),gain:.05});
+    return shape(b,t=>Math.min(1,t/.1)*Math.min(1,Math.max(0,(dur-t)/.8)));
   });
+
+  // ---------- Бой: электрогитара, бас, ударная установка ----------
+  const saw=u=>1-2*u+noise()*.25;
+  // Датчик стоит у края струны и гасит часть обертонов, отсюда гитарный тембр
+  const pickup=(x,n,spot)=>{const d=Math.round(SR/hz(n)*spot);for(let i=x.length-1;i>=d;i--)x[i]-=x[i-d]*.85;return x};
+  const level=x=>{const p=peakOf(x)||1;for(let i=0;i<x.length;i++)x[i]/=p;return x};
+  // Чтение с переменной скоростью: подтяжка в начале ноты и вибрато пальцем
+  function wobble(x,speed){
+    const out=new Float32Array(x.length);
+    for(let i=0,p=0;i<x.length&&p<x.length-1;i++){const k=Math.floor(p);out[i]=x[k]+(x[k+1]-x[k])*(p-k);p+=speed(i/SR)}
+    return out;
+  }
+  // Струны сначала складываются, потом идут в перегруз: так рождается рык квинты.
+  // Перегруз считаем на 64 кГц, иначе он свистит, затем динамик усилителя и половина частоты.
+  function amp(notes,dur,{t60,soft,gain,spot=.13,chest=.35,a,speed}){
+    SR=64000;
+    let x=buf(dur);
+    notes.forEach((n,i)=>mix(x,level(pickup(pluck(n,dur,soft,t60,saw),n,spot)),i*.0025,1/notes.length));
+    if(speed)x=wobble(x,speed);
+    level(filter(filter(x,'hp',95),'lp',5200));
+    for(let i=0;i<x.length;i++)x[i]=Math.tanh(gain*x[i]+.15);
+    drive(filter(filter(x,'hp',70),'lp',5600),1.7);
+    const y=mix(mix(mix(new Float32Array(x.length),x,0,.55),filter(x.slice(),'bp',118,1.1),0,chest),filter(x.slice(),'bp',2300,.9),0,.95);
+    shape(filter(filter(filter(y,'hp',75),'lp',4300,.9),'lp',5400),a);
+    const out=new Float32Array(y.length>>1);
+    for(let i=0;i<out.length;i++)out[i]=y[2*i];
+    SR=32000;
+    return out;
+  }
+  const held=(dur,off)=>t=>Math.min(1,Math.max(0,(dur-t)/off));
+  roots('mute',[38,41,44,47],.7,n=>amp([n,n+7],.24,{t60:.2,soft:9,gain:9,chest:.8,a:t=>t<.085?1:Math.exp((.085-t)/.026)}),4);
+  roots('power',[38,41,44,47,50],.75,n=>amp([n,n+7,n+12],2.8,{t60:6,soft:2,gain:13,a:held(2.8,.5)}),2);
+  roots('lead',[62,67,72,77,82],.75,n=>amp([n],2.6,{t60:12,soft:1,gain:26,spot:.21,chest:.1,a:held(2.6,.4),
+    speed:t=>2**((-70*Math.max(0,1-t/.06)+Math.min(1,Math.max(0,t-.16)/.35)*17*Math.sin(TAU*5.7*t))/1200)}));
+  roots('clean',[45,50,55,60,65,70],.6,n=>{
+    const x=level(filter(pickup(pluck(n,3,2,3.4,saw),n,.18),'lp',4200)),b=mix(x.slice(),wobble(x,t=>1+.0022*Math.sin(TAU*.8*t)),.011,.7);
+    return drive(level(b),1.4);
+  },1,32000);
+  roots('bassgtr',[26,30,34,38],.8,n=>{
+    const b=level(filter(pickup(pluck(n,1.3,5,3,saw),n,.2),'lp',2400));
+    return filter(drive(b,2.6),'lp',2600);
+  },2,32000);
+  one('kick',2,.95,v=>{
+    const b=buf(.4);
+    thump(b,{f:v?158:150,to:52,dur:.2,gain:1});
+    wind(b,{dur:.02,f:3400,q:.8,a:decay(.0008,.004),gain:.6});
+    return drive(b,1.7);
+  },false,32000);
+  one('snare',3,.9,v=>{
+    const b=buf(.4);
+    ring(b,{f:[186,190,182][v],parts:[[1,1,.045],[1.78,.7,.03],[2.6,.35,.02]],gain:.7});
+    wind(b,{dur:.32,f:1900,q:.6,type:'hp',a:decay(.001,.052),gain:.75});
+    return drive(wind(b,{dur:.1,f:850,q:.9,a:decay(.001,.02),gain:.5}),1.5);
+  },false,32000);
+  one('hat',3,.3,v=>wind(buf(.12),{dur:.1,f:[7600,8200,7200][v],type:'hp',a:decay(.0008,.016)}),false,32000);
+  one('openhat',2,.36,v=>ring(wind(buf(.6),{dur:.55,f:v?6800:6300,type:'hp',a:decay(.001,.11)}),{f:5100,parts:[[1,.05,.1],[1.34,.05,.08],[1.72,.04,.07]]}),false,32000);
+  one('crash',2,.55,v=>{
+    const b=buf(2.4);
+    wind(b,{dur:2.3,f:[[0,3000],[2.3,5200]],q:.6,type:'hp',a:decay(.002,.42),gain:.8});
+    return ring(b,{f:v?1130:1040,parts:[[1,.05,.5],[1.47,.06,.5],[2.09,.06,.45],[2.93,.06,.4],[4.17,.05,.35],[5.6,.05,.3]],gain:1});
+  },false,32000);
+  roots('tom',[43,48,53],.85,n=>{
+    const b=buf(.6),f=hz(n);
+    thump(b,{f:f*1.7,to:f,dur:.34,gain:1});
+    return drive(wind(b,{dur:.05,f:1800,q:.7,a:decay(.001,.01),gain:.4}),1.4);
+  },1,32000);
   one('boom',1,1,()=>{
     const b=buf(3.4);
     thump(b,{f:84,to:34,dur:2,gain:1});thump(b,{f:168,to:68,dur:.8,gain:.35});
     return wind(b,{dur:.9,f:[[0,500],[.9,90]],q:.7,type:'lp',a:decay(.004,.2),gain:.4});
   });
-  one('stick',3,.45,v=>{
-    const b=buf(.3);
-    ring(b,{f:[640,720,585][v],parts:[[1,1,.028],[2.31,.6,.018],[3.9,.4,.01]],gain:.6});
-    return wind(b,{dur:.04,f:2600,q:.8,a:decay(.001,.008),gain:.4});
-  });
-  one('chains',3,.4,()=>chain(buf(.7),{dur:.22,n:6,low:1100,high:3000}));
   one('water',3,.4,v=>{ // водный фон: смычок по металлу, полному воды
     const b=buf(6.5);
     for(const r of [1,1.37,1.83,2.41,3.07]){
@@ -854,20 +916,10 @@ function synth(){
     }
     return loop(b,1);
   },true);
-  one('fire',1,.35,()=>{
-    const b=buf(11);
-    wind(b,{dur:11,f:240,q:.7,type:'lp',a:t=>.6+.25*Math.sin(t*2.3)+.15*Math.sin(t*5.1),gain:.35});
-    return loop(crackle(b,{dur:10.9,n:240,f:4200,gain:.9}),1);
-  },true);
   one('air',1,.3,()=>{
     const b=buf(15);
     wind(b,{dur:15,f:[[0,300],[3,520],[7,330],[11,610],[15,300]],q:3,a:t=>.6+.4*Math.sin(t*.8),gain:.6});
     return loop(wind(b,{dur:15,f:[[0,900],[5,640],[10,1000],[15,900]],q:4,a:t=>.5+.5*Math.sin(t*.53+2),gain:.25}),1);
-  },true);
-  one('fall',1,.4,()=>{
-    const b=buf(7);
-    wind(b,{dur:7,f:1100,q:.5,a:t=>.9+.1*Math.sin(t*3),gain:.6});
-    return loop(bubbles(wind(b,{dur:7,f:3400,q:.6,a:1,gain:.3}),{dur:6.8,n:150,low:300,high:1500,gain:.25}),1);
   },true);
 
   return {

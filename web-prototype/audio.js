@@ -30,7 +30,7 @@ function voiceOf(a,name,opts={}){
 // tickAnim сообщает о каждом новом кадре действия
 function soundCue(a,frame){
   const {name}=a.action,cue=CUES[speaker(a)]?.[name];
-  if(!cue||cue[0]!==frame)return;
+  if(!cue||cue[0]!==frame||(G.state==='hall'&&a!==hall.p))return; // жители лобби тренируются молча
   const base=a.def.animations[name],pace=base?base.frame_ms/animInfo(a).frame_ms:1; // расколотый Звонарь бьёт быстрее
   voiceOf(a,cue[1]?cue[1](a):name,{rate:pace});
 }
@@ -118,8 +118,8 @@ if(desktop||mobileApp)wakeSound();
 // Начинаем после загрузки рисунков, чтобы не задерживать появление меню.
 function loadSounds(){
   const order=['ui','inst.choir','inst.drone','inst.box','inst.harp','inst.bell','inst.cello','inst.chant','inst.water','inst.whisper',
-    'inst.fire','inst.air','inst.fall',profile?.hero||'pixie','world','pixie','moon','alchemist','inst.swampair',
-    'inst.taiko','inst.stick','inst.spicc','swamp_spirit','fire_reaper','inst','bell_ringer','irden'];
+    'inst.air','inst.piano','inst.pad','inst.flute',profile?.hero||'pixie','world','inst.clean','inst.swampair','inst.kick','inst.snare','inst.hat',
+    'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','bell_ringer','irden'];
   const place=id=>order.findIndex(p=>id===p||id.startsWith(p+'.'));
   const queue=Object.keys(sound.count).sort((a,b)=>place(a)-place(b))
     .flatMap(id=>Array.from({length:sound.count[id]},(_,v)=>id+'#'+v));
@@ -158,17 +158,12 @@ function musicScene(){
   if(G.state==='hall')return 'hall';
   if(G.state==='over')return G.run?.won?'won':'lost';
   if(G.state==='play'||G.state==='paused'){
-    const boss=G.enemies.find(e=>e.boss&&!e.dead);
-    return boss?isBell(boss)?'bell':'king':'swamp';
+    return G.enemies.some(e=>e.boss&&!e.dead)?'boss':'battle';
   }
   return 'title';
 }
-// Какие петли звучат и насколько громко. В зале — от расстояния до огня и водопада.
+// Какие петли шума звучат и насколько громко. В лобби только музыка.
 function airLevels(){
-  if(G.state==='hall'){
-    const near=(x,y,r)=>1/(1+(distanceTo(hall.p,{x,y})/r)**2);
-    return {fire:.85*Math.max(near(84,310,70),near(62,563,55),near(577,563,55),.12),fall:1.1*near(98,465,80),air:.35};
-  }
   if(G.state==='play'||G.state==='paused')return {swampair:.75,air:.3};
   return G.state==='title'?{air:.45}:{};
 }
@@ -187,18 +182,19 @@ function mixTick(){
   if(cut!==m.cut){m.cut=cut;for(const f of m.muffles)glide(f.frequency,cut,.18)}
 
   const name=options.music?musicScene():null;
-  if(sound.deck&&sound.deck.name!==name){stopDeck(sound.deck,now,name==='bell'||name==='king'?1:2.4);sound.deck=null}
+  if(sound.deck&&sound.deck.name!==name){stopDeck(sound.deck,now,name==='boss'?.8:2.4);sound.deck=null}
   if(!sound.deck&&name&&trackReady(name))sound.deck=startDeck(m,name,now+.06);
   if(sound.deck){
     const foes=G.state==='play'||G.state==='paused'?G.enemies.filter(e=>!e.dead):[];
     light(sound.deck,'fight',foes.length>0,now);
+    light(sound.deck,'calm',!foes.length,now);
     light(sound.deck,'rage',foes.some(e=>e.boss&&(e.enraged||e.hp<e.maxHp*.5)),now);
     playAhead(sound.deck,now+.6);
   }
   if(now-airAt<.2&&now>=airAt)return;
   airAt=now;
   const levels=airLevels();
-  for(const id of ['swampair','fire','air','fall']){
+  for(const id of ['swampair','air']){
     const buffer=sound.bank['inst.'+id+'#0'],want=levels[id]||0;
     if(!m.air[id]){
       if(!want||!buffer)continue;

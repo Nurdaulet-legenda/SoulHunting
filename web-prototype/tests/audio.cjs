@@ -18,13 +18,13 @@ const loudest=(d,rate)=>{ // середина самого громкого от
 };
 const made={};
 for(const [name,n] of Object.entries(synth.count)){
-  if(!dir&&name.startsWith('inst.')&&!/drone|fire|fall/.test(name))continue; // инструменты проверяет запись музыки
+  if(!dir&&name.startsWith('inst.')&&!/drone|power|lead/.test(name))continue; // инструменты проверяет запись музыки
   made[name]=[];
   for(let v=0;v<n;v++){
     const {rate,data}=synth.render(name+'#'+v);
     let peak=0;for(const x of data){if(!(Math.abs(x)<=1))assert.fail(name+': брак в отсчётах');peak=Math.max(peak,Math.abs(x))}
     assert.ok(peak>.03,name+' слишком тихий');
-    if(!/^inst\.(drone|swampair|fire|air|fall)$/.test(name))assert.ok(Math.abs(data.at(-1))<.01,name+' обрывается щелчком');
+    if(!/^inst\.(drone|swampair|air)$/.test(name))assert.ok(Math.abs(data.at(-1))<.01,name+' обрывается щелчком');
     made[name].push({rate,data});
   }
 }
@@ -123,15 +123,23 @@ check(true,'удары звучат в кадр попадания');
       // Сцены
       const deck=name=>p.waitForFunction(n=>sound.deck?.name===n,name);
       await p.evaluate(()=>{profile=fresh();profile.wins=1;closePage();G.fade=G.fadeDir=0;enterHall()});await deck('hall');
-      await p.evaluate(()=>run('pixie',2));await deck('swamp');
+      assert.deepEqual(await p.evaluate(()=>[sound.deck.loops.length,Object.keys(airLevels()).length]),[0,0]);
+      check(await p.evaluate(()=>{ // жители тренируются молча, сам герой слышен
+        const a=makeActor('moon',hall.p.x+30,hall.p.y),old=hall.p;
+        const other=heard(()=>act(a,()=>startAction(a,'cut')));hall.p=a;
+        const own=heard(()=>act(a,()=>startAction(a,'cut')));hall.p=old;
+        return !other.length&&own.includes('moon.cut');
+      }),'в лобби своя музыка без гула и чужих ударов');
+      await p.evaluate(()=>run('pixie',2));await deck('battle');await p.waitForFunction(()=>sound.deck.lit.calm);
       assert.equal(await p.evaluate(()=>!!sound.deck.lit.fight),false);
-      await p.evaluate(()=>{foe('swamp_spirit')});await p.waitForFunction(()=>sound.deck.lit.fight);
-      check(true,'в болоте тихо, с появлением врагов вступают барабаны');
-      await p.evaluate(()=>{run('pixie',3);window.b=foe('bell_ringer',{boss:true,body:22})});await deck('bell');
+      await p.evaluate(()=>{foe('swamp_spirit')});await p.waitForFunction(()=>sound.deck.lit.fight&&!sound.deck.lit.calm);
+      check(true,'в болоте тихий перебор, с появлением врагов вступают барабаны и гитары');
+      await p.evaluate(()=>{run('pixie',3);window.b=foe('bell_ringer',{boss:true,body:22})});await deck('boss');
       assert.equal(await p.evaluate(()=>!!sound.deck.lit.rage),false);
       await p.evaluate(()=>{b.enraged=true});await p.waitForFunction(()=>sound.deck.lit.rage);
-      await p.evaluate(()=>{run('pixie',5);foe('fire_reaper',{boss:true,scale:1.65})});await deck('king');
-      check(true,'у Звонаря и Ирдена своя музыка, во второй фазе она плотнее');
+      await p.evaluate(()=>{b.dead=true});await deck('battle');
+      await p.evaluate(()=>{run('pixie',5);foe('fire_reaper',{boss:true,scale:1.65})});await deck('boss');
+      check(true,'у стражей гитарная музыка, во второй фазе она плотнее, после победы стихает');
       await p.evaluate(()=>{run('pixie',5);finishRun(true)});await deck('won');
       await p.evaluate(()=>{run('pixie',5);finishRun(false)});await deck('lost');
       check(true,'победа и гибель звучат по-разному');
@@ -164,6 +172,7 @@ check(true,'удары звучат в кадр попадания');
     };
 
     // Запись музыки тем же проигрывателем, что и в игре
+    const wideness={};
     const record=async(p,jobs)=>{
       for(const [name,layer,sec] of jobs){
         const b64=await p.evaluate(async([name,layer,sec])=>{
@@ -181,6 +190,8 @@ check(true,'удары звучат в кадр попадания');
         let sum=0,peak=0;for(let i=0;i<pcm.length;i+=2){const v=pcm.readInt16LE(i)/32768;sum+=v*v;peak=Math.max(peak,Math.abs(v))}
         const db=10*Math.log10(sum/(pcm.length/2));
         assert.ok(db>-34&&db<-14&&peak<.98,`${name}: громкость ${db.toFixed(1)} дБ, пик ${peak.toFixed(2)}`);
+        let mid=0,side=0;for(let i=0;i<pcm.length;i+=4){const l=pcm.readInt16LE(i),r=pcm.readInt16LE(i+2);mid+=(l+r)**2;side+=(l-r)**2}
+        wideness[name]=side/mid;
         if(dir)fs.writeFileSync(path.join(dir,'music-'+name+(layer?'-'+layer:'')+'.wav'),wav(pcm,2,32000));
       }
     };
@@ -204,12 +215,13 @@ check(true,'удары звучат в кадр попадания');
     const studio=async()=>{
       const p=await open();await ready(p);
       await Promise.all([
-        [job('title','',62),job('swamp','fight',30),job('king','',20),job('won','',32)],
-        [job('hall','',45),job('bell','rage',30),job('lost','',38)],
-        [job('swamp','',45),job('bell','',30),job('king','rage',20)]].map(jobs=>record(p,jobs)));
+        [job('title','',62),job('battle','calm',28),job('won','',32)],
+        [job('hall','',118),job('boss','rage',56)],
+        [job('battle','fight',28),job('boss','',56),job('lost','',38)]].map(jobs=>record(p,jobs)));
     };
     await Promise.all([main(),settingsPage(),studio()]);
     check(true,'все партитуры играют без перегрузки');
+    check(wideness.hall>wideness.title*2,'музыка лобби широкая, не моно: '+wideness.hall.toFixed(2)+' против '+wideness.title.toFixed(2)+' в меню');
     assert.deepEqual(errors,[]);
     console.log('PASS · звук\n'+done.map(s=>'  '+s).join('\n'));
   }finally{await browser.close()}

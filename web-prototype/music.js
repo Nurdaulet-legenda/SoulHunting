@@ -1,8 +1,8 @@
 'use strict';
-// Музыка игры: ре минор, своя партитура у каждой сцены. Сэмплы инструментов рассчитывает synth.js.
-// Сквозная тема THEME звучит в меню, её обрывки слышны в болоте и у Ирдена. Она кончается ходом фа-ми-фа-ре:
-// это начало средневекового напева Dies irae, на нём же держится бой со Звонарём.
-// Сцену выбирает musicScene в audio.js. Слои fight и rage вступают поверх основы, не сбивая такт.
+// Музыка игры. Три главные темы: меню, лобби и бой, для итогов похода есть две короткие.
+// title — тёмный ре минор с хором. hall — тёплый фа мажор: фортепиано, флейта, арфа, без гула и шумов.
+// battle и boss — один рок-состав на 140 ударов в минуту: в болоте гитары приглушены, у стражей ревут вместе с соло.
+// Сцену выбирает musicScene в audio.js. Слои calm, fight и rage включаются на ходу, не сбивая такт.
 const STEPS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const midi=s=>{const [,n,x,o]=/^([A-G])([#b]?)(\d)$/.exec(s);return 12*(+o+1)+STEPS[n]+(x==='#')-(x==='b')};
 const bars=s=>s.split('|').map(bar=>bar.trim().split(/\s+/));
@@ -39,25 +39,31 @@ const beat=text=>{
     const v={X:1,x:.62,o:.35}[c];if(v)say(null,i*q.beats/all.length,2,v);
   });
 };
-// Остинато: полутоны от баса такта
-const pulse=(text,shift=12)=>{
-  const s=text.split(' ');
-  return (say,q)=>s.forEach((n,i)=>{if(n!=='.')say(q.root+shift+Number(n),i*q.beats/s.length,.5,i%4?.7:1)});
-};
-const wander=(notes,odds,steps=8)=>{
-  const scale=notes.split(' ').map(midi);
-  return (say,q)=>{for(let i=0;i<steps;i++)if(q.roll()<odds)say(scale[Math.floor(q.roll()*scale.length)],i*q.beats/steps,3,.5+.5*q.roll())};
+// Рифф: полутоны от баса такта, сильнее на каждой доле
+const riff=(text,shift=0)=>{
+  const lines=text.split('|').map(line=>line.trim().split(/\s+/));
+  return (say,q)=>lines[q.bar%lines.length].forEach((n,i,all)=>{
+    if(n!=='.')say(q.root+shift+Number(n),i*q.beats/all.length,.5,i%4?.75:1);
+  });
 };
 const once=(odds=1,note=null,vel=1)=>(say,q)=>{if(q.roll()<odds)say(note&&midi(note),q.roll()*(odds<1),q.beats*2,vel)};
 
 const THEME='A4:2.5 Bb4:.5 A4|F4:3 E4|G4:1.5 A4:.5 Bb4:2|A4:3 .|D5:2.5 C#5:.5 A4|Bb4:2 A4 G4|G4:2 F4 Eb4|E4:2 C#4:2|F4:2 E4:2|F4:2 D4:2|.:4|.:4';
-const LULLABY='A4:2 F4|D4:3|C5:2 A4|G4:3|Bb4:2 G4|A4:2 F4|D4 F4 Bb4|A4:3|D5:2 A4|C5:2 A4|Bb4 A4 G4|F4:3|G4:2 Bb4|A4:2 F4|E4:2 C#4|D4:3';
-const DIES='F3:2 E3:2|F3:2 D3:2|E3:2 C3:2|D3:4|Bb3:2 A3:2|G3:2 A3:2|Bb3:2 C#4:2|D4:4';
-const KING='D4:3 Eb4|D4:2 A3:2|Bb3:3 G3|A3:4|F4:2 D4:2|Bb3:2 D4:2|G4:3 F4|E4:2 C#4:2';
+const GARDEN='A4:1.5 C5:.5 F5:2|E5:1.5 D5:.5 C5:2|D5:1.5 C5:.5 A4:2|Bb4 C5 D5:2|C5:1.5 A4:.5 F4:2|G4 A4 Bb4:2|D5:2 C5 Bb4|G4:3 .|F5:1.5 E5:.5 D5:2|E5:1.5 D5:.5 C5:2|D5 C5 Bb4 D5|C5:3 .|Bb4:1.5 A4:.5 G4:2|E4 G4 C5:2|A4:2 G4 F4|F4:3 .';
+// Соло стражей: восемь тактов над риффом и припев, где гитара поёт начало темы меню
+const SOLO='D5:1.5 E5:.5 F5 E5:.5 D5:.5|A5:3 G5:.5 F5:.5|F5:.5 E5:.5 D5:.5 E5:.5 F5 A5|Bb5:1.5 G5:1.5 E5|D5:.5 F5:.5 A5 G5:.5 F5:.5 E5|F5:1.5 E5:.5 D5:2|D6:3 C6:.5 A5:.5|G5 Ab5:.5 G5:.5 F5 Eb5';
+const CHORUS='A4:1.5 Bb4:.5 A4 F4|D5:3 C5|C5:1.5 D5:.5 C5 A4|G4:3 A4|A4:1.5 Bb4:.5 A4 D5|F5:2 E5 D5|G5:2 F5 Eb5|E5:2 C#5:2';
+const THIRDS='F5:1.5 G5:.5 F5 D5|F5:3 E5|A5:1.5 Bb5:.5 A5 F5|E5:3 F5|F5:1.5 G5:.5 F5 F5|Bb5:2 G5 F5|Bb5:2 Ab5 G5|A5:2 E5:2';
+const REST='.:4|.:4|.:4|.:4|.:4|.:4|.:4|.:4|';
+const CHUG='. . . . 0 . 0 0 0 . 0 0 . . . .|0 . 0 0 0 . 0 0 0 . 0 0 . . . .|0 . 0 0 0 . 0 0 0 . 0 0 . . . .|. . . . . . . . . . . . . . . .';
+const STABS='D2 .:2 F2:.5 Eb2:.5|.:3 G2:.5 Ab2:.5|.:3 F2:.5 Eb2:.5|Bb2:1.5 C3:1.5 C#3|D2 .:2 F2:.5 Eb2:.5|.:3 G2:.5 Ab2:.5|.:3 F2:.5 Eb2:.5|G2 Ab2:.5 G2:.5 F2 Eb2|'
+  +'D2:1.5 D2:1.5 D2|Bb2:1.5 Bb2:1.5 Bb2|F2:1.5 F2:1.5 F2|C3:1.5 C3:1.5 C3|D2:1.5 D2:1.5 D2|Bb2:1.5 Bb2:1.5 Bb2|Eb2:1.5 Eb2:1.5 Eb2|A2:1.5 A2:.5 A2 A2';
+// Одна партия двумя дублями по краям: так она звучит широко, а не из одной точки
+const wide=(part,pan)=>[-1,1].map((side,take)=>({...part,pan:side*pan,take,detune:side*(part.detune||0)}));
 
 // ---------- Партитуры ----------
-// loud — громкость всей сцены, rise — за сколько секунд она вступает.
-// part: inst, play, level, pan, wet (доля эха), layer, when(проход, такт), skip (с какой секунды сэмпла), fade
+// loud — громкость всей сцены, rise — за сколько секунд она вступает, loose — разброс нот в секундах, как у живых рук.
+// part: inst, play, level, pan, wet (доля эха), layer, when(проход, такт), skip (с какой секунды сэмпла), fade, release, take (дубль), detune (центы)
 const SCORE={
   title:{beat:1,beats:4,rise:3,loud:1.2,
     chords:chords('D3 F3 A3|D3 F3 Bb3|D3 G3 Bb3|C#3 E3 A3|D3 F3 A3|D3 F3 Bb3|Eb3 G3 Bb3|C#3 E3 A3|D3 A3|D3 A3|D3 F3 A3|D3 A3'),
@@ -75,69 +81,56 @@ const SCORE={
       {inst:'water',play:once(.8),level:.5,pan:-.5,wet:.9,when:(p,b)=>b===10||p%4===2&&b%4===2},
       {inst:'whisper',play:once(.8),level:.5,pan:.5,wet:1,when:(p,b)=>b===11}
     ]},
-  hall:{beat:.8333,beats:3,rise:2.5,loud:1.35,
-    chords:chords('D3 F3 A3|D3 F3 A3|C3 F3 A3|C3 E3 G3|D3 G3 Bb3|D3 F3 A3|D3 F3 Bb3|C#3 E3 A3|D3 F3 A3|C3 F3 A3|D3 G3 Bb3|D3 F3 Bb3|Eb3 G3 Bb3|D3 F3 A3|C#3 E3 A3|D3 F3 A3'),
-    bass:chords('D2|D2|F2|C2|G2|D2|Bb1|A1|D2|F2|G2|Bb1|Eb2|A1|A1|D2').flat(),
+  hall:{beat:.9091,beats:4,rise:2,loud:1.3,
+    chords:chords('F3 A3 C4|E3 G3 C4|D3 F3 A3 C4|D3 F3 Bb3|C3 F3 A3|D3 G3 Bb3|D3 F3 Bb3|C3 E3 G3|D3 F3 A3|C3 E3 A3|D3 F3 Bb3|C3 F3 A3|D3 G3 Bb3|C3 E3 G3|C3 F3 A3|C3 F3 A3'),
+    bass:chords('F2|E2|D2|Bb1|A1|G2|Bb1|C2|D2|C2|Bb1|A1|G2|C2|F2|F2').flat(),
     parts:[
-      {inst:'choir',play:hold(),level:.27,wet:.7,skip:.7,fade:.6},
-      {inst:'cello',play:bass(),level:.26,pan:-.25,wet:.4},
-      {inst:'harp',play:arp([0,null,1,2,3,2],.94),level:.5,pan:-.2,wet:.5},
-      {inst:'box',play:sing(LULLABY,12),level:.95,pan:.3,wet:.7,when:p=>p%4===0},
-      {inst:'cello',play:sing(LULLABY),level:.5,pan:.1,wet:.6,when:p=>p%4===1},
-      {inst:'harp',play:arp([3,4,5,null,4,null],.6),level:.26,pan:.4,wet:.8,when:p=>p%4>=2},
-      {inst:'chant',play:sing(LULLABY),level:.45,wet:.9,when:p=>p%4===3},
-      {inst:'water',play:once(.5),level:.3,pan:.5,wet:1,when:(p,b)=>b%8===7}
+      ...wide({inst:'pad',play:hold(),level:.3,detune:5,wet:.4,fade:.5},.85),
+      {inst:'piano',play:bass(),level:.5,pan:-.2,wet:.3},
+      {inst:'piano',play:arp([null,1,null,2,null,3,null,2],.85),level:.42,pan:-.45,wet:.4},
+      {inst:'harp',play:arp([0,null,2,null,4,null,3,null],.8),level:.34,pan:-.75,wet:.5},
+      {inst:'harp',play:arp([null,3,null,5,null,4,null,1],.55),level:.3,pan:.75,wet:.5},
+      {inst:'piano',play:sing(GARDEN),level:.85,pan:.2,wet:.45,when:p=>p%3===0},
+      {inst:'flute',play:sing(GARDEN),level:.6,pan:.3,wet:.6,when:p=>p%3===1},
+      {inst:'piano',play:sing(GARDEN,12),level:.5,pan:.4,wet:.6,when:(p,b)=>p%3===2&&b%4<2}
     ]},
-  swamp:{beat:1.1111,beats:4,rise:2,loud:1,
-    chords:chords('D3 A3|D3 A3|Eb3 G3 Bb3|D3 A3|C3 Eb3 G3|D3 A3|Bb2 D3 F3|A2 D3 E3'),
-    bass:chords('D2|D2|D2|D2|D2|D2|D2|A1').flat(),
+  battle:{beat:.42857,beats:4,loose:.004,rise:.3,loud:.92,
+    chords:chords('D3 F3 A3|D3 F3 A3|D3 F3 Bb3|C3 E3 G3|D3 F3 A3|D3 F3 A3|Eb3 G3 Bb3|C#3 E3 A3'),
+    bass:chords('D2|D2|Bb1|C2|D2|D2|Eb2|A1').flat(),
     parts:[
-      {inst:'drone',loop:true,level:.6},
-      {inst:'choir',play:hold(),level:.38,wet:.9},
-      {inst:'harp',play:wander('D3 Eb3 F3 G3 A3 Bb3 D4',.2),level:.45,pan:-.3,wet:.8},
-      {inst:'box',play:sing('A5:1.5 Bb5:.5 A5 F5|.:4|.:4|G5:1.5 F5:.5 Eb5 D5|.:4|.:4|F5 E5 F5 D5|.:4'),level:.65,pan:.45,wet:1.2,when:p=>p%2===1},
-      {inst:'water',play:once(.6),level:.65,pan:-.55,wet:.9,when:(p,b)=>b%2===0},
-      {inst:'water',play:once(.35),level:.5,pan:.6,wet:1,when:(p,b)=>b%2===1},
-      {inst:'whisper',play:once(.3),level:.55,pan:.3,wet:1},
-      {inst:'bell',play:once(1,'D3'),level:.3,pan:.5,wet:1.2,when:(p,b)=>p%2===0&&b===0},
-      {inst:'taiko',layer:'fight',play:beat('X..x..x.x..xx.x.|X..x..x.x.xxX.xx'),level:.62,wet:.35},
-      {inst:'stick',layer:'fight',play:beat('..x...x...x..xxo'),level:.75,pan:.35,wet:.4},
-      {inst:'spicc',layer:'fight',play:pulse('0 0 1 0 3 1 0 . 0 0 1 0 5 3 1 0'),level:.5,pan:-.2,wet:.3},
-      {inst:'cello',layer:'fight',play:sing('D3:3 Eb3|D3:4|Eb3:3 F3|D3:4|C3:3 Eb3|D3:4|F3:2 Eb3:2|E3:2 C#3:2'),level:.36,pan:.2,wet:.5}
+      ...wide({inst:'pad',play:hold(),level:.26,detune:5,wet:.5,fade:.4},.8),
+      {inst:'clean',play:arp([0,null,2,null,3,null,2,null]),level:.42,pan:-.45,wet:.45},
+      {inst:'clean',play:arp([null,1,null,4,null,1,null,3],.8),level:.36,pan:.45,wet:.45},
+      {inst:'bell',layer:'calm',play:once(1,'D3'),level:.35,wet:1,when:(p,b)=>b===0},
+      {inst:'kick',layer:'calm',play:beat('x..o............'),level:.4,wet:.5},
+      {inst:'kick',layer:'fight',play:beat('X..x..x.X.x...x.|X..x..x.X.x..xx.'),level:.6,wet:.05},
+      {inst:'snare',layer:'fight',play:beat('....X.......X...|....X.......X...|....X.......X...|....X..o....X.xx'),level:.72,wet:.25},
+      {inst:'hat',layer:'fight',play:beat('X.x.X.x.X.x.X.x.'),level:1.3,pan:.3,wet:.1},
+      {inst:'bassgtr',layer:'fight',play:riff('0 . 0 . 0 . 0 0 0 . 0 . 0 . 0 .'),level:.38,release:.04},
+      ...wide({inst:'mute',layer:'fight',play:riff('0 . . 0 . . 0 . 0 . 0 . . . 0 .|0 . . 0 . . 0 . 0 . 0 . 3 . 1 .'),level:.62,wet:.08},.75),
+      ...wide({inst:'power',layer:'fight',play:sing('.:4|.:4|Bb2:3.8|C3:3.8|.:4|.:4|Eb2:3.8|A2:1.5 A2:1.5 A2:.8'),level:.36,release:.05,wet:.12},.8)
     ]},
-  bell:{beat:.9091,beats:4,rise:.4,loud:.95,
-    chords:chords('D3 A3|D3 F3 Bb3|C3 E3 G3|D3 A3|D3 G3 Bb3|Eb3 G3 Bb3|C#3 E3 A3|D3 A3'),
-    bass:chords('D2|Bb1|C2|D2|G2|Eb2|A1|D2').flat(),
+  boss:{beat:.42857,beats:4,loose:.004,rise:.02,loud:.88,
+    chords:chords('D3 A3|D3 A3|D3 A3|Bb3 F3|D3 A3|D3 A3|D3 A3|Eb3 G3|D3 F3 A3|D3 F3 Bb3|C3 F3 A3|C3 E3 G3|D3 F3 A3|D3 F3 Bb3|Eb3 G3 Bb3|C#3 E3 A3'),
+    bass:chords('D2|D2|D2|D2|D2|D2|D2|D2|D2|Bb1|F2|C2|D2|Bb1|Eb2|A1').flat(),
     parts:[
-      {inst:'drone',loop:true,level:.4},
-      {inst:'choir',play:hold(),level:.32,wet:.7},
-      {inst:'chant',play:sing(DIES),level:.62,wet:.6,skip:.7,fade:.2},
-      {inst:'bell',play:once(1,'D3'),level:.75,pan:.2,wet:.9,when:(p,b)=>b%2===0},
-      {inst:'boom',play:beat('X...............'),level:.5,wet:.3},
-      {inst:'taiko',play:beat('X.....x.X...x.x.|X.....x.X..xx.xx'),level:.6,wet:.4},
-      {inst:'chains',play:beat('....x.......x..o'),level:.8,pan:-.4,wet:.5},
-      {inst:'spicc',play:pulse('0 . 7 . 0 . 8 7 0 . 7 . 3 . 2 .'),level:.42,pan:-.25,wet:.3},
-      {inst:'taiko',layer:'rage',play:beat('..xx.xx...xx.xxX'),level:.5,pan:.3,wet:.35},
-      {inst:'spicc',layer:'rage',play:pulse('0 7 12 7 0 8 12 8 0 7 13 7 3 2 1 0',24),level:.4,pan:.3,wet:.35},
-      {inst:'chant',layer:'rage',play:sing(DIES,12),level:.45,wet:.8,skip:.7,fade:.2},
-      {inst:'horn',layer:'rage',play:bass(),level:.4,wet:.4}
-    ]},
-  king:{beat:.625,beats:4,rise:.3,loud:.85,
-    chords:chords('D3 F3 A3|D3 F3 A3|Eb3 G3 Bb3|D3 F3 A3|D3 F3 Bb3|D3 G3 Bb3|Eb3 G3 Bb3|C#3 E3 A3'),
-    bass:chords('D2|D2|Eb2|D2|Bb1|G1|Eb2|A1').flat(),
-    parts:[
-      {inst:'organ',play:hold(),level:.34,wet:.6},
-      {inst:'organ',play:bass(),level:.4,wet:.3},
-      {inst:'chant',play:sing(KING),level:.72,wet:.6,skip:.9,fade:.12},
-      {inst:'horn',play:sing(KING,-12),level:.42,pan:.25,wet:.5,when:p=>p%2===1},
-      {inst:'boom',play:beat('X...............'),level:.5,wet:.3,when:(p,b)=>b%2===0},
-      {inst:'taiko',play:beat('X..x..X.x.xxX.x.|X..x..X.x.x.XXxx'),level:.6,wet:.35},
-      {inst:'spicc',play:pulse('0 0 7 0 8 7 0 3 0 0 7 0 10 8 7 3'),level:.45,pan:-.25,wet:.3},
-      {inst:'stick',layer:'rage',play:beat('x.xxx.xxx.xxx.xx'),level:.6,pan:.35,wet:.35},
-      {inst:'taiko',layer:'rage',play:beat('..x.xx..xx..xxxx'),level:.5,pan:-.3,wet:.35},
-      {inst:'spicc',layer:'rage',play:pulse('12 12 15 12 19 15 12 15 12 12 15 12 20 19 15 13'),level:.42,pan:.3,wet:.4},
-      {inst:'organ',layer:'rage',play:hold(12),level:.26,wet:.6},
-      {inst:'bell',layer:'rage',play:once(1,'D3'),level:.4,wet:.9,when:(p,b)=>b%4===0}
+      {inst:'crash',play:beat('X...............'),level:.7,pan:-.35,wet:.2,when:(p,b)=>b%8===0},
+      {inst:'crash',play:beat('X...............'),level:.5,pan:.4,wet:.2,when:(p,b)=>b===12},
+      {inst:'kick',play:beat('X.xx..xxX.xx..x.|X.xx..xxX.xx..x.|X.xx..xxX.xx..x.|X.....x.....X...'),level:.66,wet:.04,when:(p,b)=>b<8},
+      {inst:'kick',play:beat('X..x..X.x..x..x.'),level:.66,wet:.04,when:(p,b)=>b>7},
+      {inst:'snare',play:beat('....X.......X...|....X.......X...|....X.......X...|....X.......X.xx|....X.......X...|....X.......X...|....X.......X..x|....X...X.X.XXXX'),level:.8,wet:.22},
+      {inst:'tom',play:sing('.:2 F3:.25 F3:.25 C3:.5 G2:.5 G2:.5'),level:.6,wet:.2,when:(p,b)=>b===15},
+      {inst:'hat',play:beat('X.x.X.x.X.x.X.x.'),level:1.3,pan:.3,wet:.08,when:(p,b)=>b<8},
+      {inst:'openhat',play:beat('X...X...X...X...'),level:1,pan:.3,wet:.1,when:(p,b)=>b>7},
+      {inst:'bassgtr',play:riff('0 . 0 0 0 . 0 0 0 . 0 0 3 . 1 .|0 . 0 0 0 . 0 0 0 . 0 0 5 . 6 .|0 . 0 0 0 . 0 0 0 . 0 0 3 . 1 .|8 . 8 . 8 . 10 . 10 . 10 . 11 . 11 .|0 . 0 0 0 . 0 0 0 . 0 0 3 . 1 .|0 . 0 0 0 . 0 0 0 . 0 0 5 . 6 .|0 . 0 0 0 . 0 0 0 . 0 0 3 . 1 .|5 . 5 . 6 . 5 . 3 . 3 . 1 . 1 .',-12),level:.42,release:.04,when:(p,b)=>b<8},
+      {inst:'bassgtr',play:riff('0 . 0 . 0 . 0 . 0 . 0 . 0 . 0 0'),level:.42,release:.04,when:(p,b)=>b>7},
+      ...wide({inst:'mute',play:riff(CHUG),level:.74,wet:.06},.8).map(p=>({...p,when:(q,b)=>b<7})),
+      ...wide({inst:'power',play:sing(STABS),level:.5,release:.03,wet:.1},.8),
+      {inst:'lead',play:sing(SOLO+'|'+REST.slice(0,-1)),level:.5,pan:.1,wet:.4,release:.05,when:(p,b)=>p%2===1&&b<8},
+      {inst:'lead',play:sing(REST+CHORUS),level:.52,pan:.1,wet:.4,release:.05},
+      {inst:'kick',layer:'rage',play:beat('.x..xx..xx..xx.x'),level:.6,wet:.04},
+      {inst:'lead',layer:'rage',play:sing(REST+THIRDS),level:.36,pan:-.4,wet:.4,release:.05},
+      {inst:'chant',layer:'rage',play:hold(),level:.24,wet:.6,skip:.6,fade:.1}
     ]},
   lost:{beat:1.2,beats:4,rise:.2,loud:1.1,
     chords:chords('D3 F3 A3|D3 F3 Bb3|D3 G3 Bb3|C#3 E3 A3|D3 A3|D3 A3|D3 F3 A3|D3 A3'),
@@ -171,14 +164,17 @@ for(const id of Object.keys(sound.count)){
   const [group,name,n]=id.split('.');
   if(group==='inst'&&n)(ROOTS[name]||=[]).push(+n);
 }
-function sample(inst,note,roll){
+// Дубли широкой партии берут разные записи одной ноты
+function sample(inst,note,roll,take){
   const list=ROOTS[inst];
   if(!list){
     const id='inst.'+inst;
     return [sound.bank[id+'#'+Math.floor(roll()*sound.count[id])],1];
   }
   const root=list.reduce((a,b)=>Math.abs(b-note)<Math.abs(a-note)?b:a);
-  return [sound.bank['inst.'+inst+'.'+root+'#0'],2**((note-root)/12)];
+  const id='inst.'+inst+'.'+root,n=sound.count[id],half=n>>1;
+  const v=n<2?0:take===undefined?Math.floor(roll()*n):take*half+Math.floor(roll()*half);
+  return [sound.bank[id+'#'+v],2**((note-root)/12)];
 }
 const trackReady=name=>SCORE[name].parts.every(p=>p.layer||Object.keys(sound.count)
   .filter(id=>id==='inst.'+p.inst||id.startsWith('inst.'+p.inst+'.')).every(id=>sound.bank[id+'#0']));
@@ -227,11 +223,11 @@ function busOf(deck,part){
   return bus;
 }
 function strike(deck,part,note,at,dur,vel){
-  const {ctx,roll}=deck.mix,[buffer,rate]=sample(part.inst,note,roll);
+  const {ctx,roll}=deck.mix,[buffer,pitch]=sample(part.inst,note,roll,part.take);
   if(!buffer)return;
-  const src=ctx.createBufferSource(),g=ctx.createGain(),fade=part.fade||.004,skip=part.skip||0;
+  const src=ctx.createBufferSource(),g=ctx.createGain(),rate=pitch*2**((part.detune||0)/1200),fade=part.fade||.004,skip=part.skip||0;
   src.buffer=buffer;src.playbackRate.value=rate;
-  const whole=(buffer.duration-skip)/rate,release=.35;
+  const whole=(buffer.duration-skip)/rate,release=part.release||.35;
   if(note===null||whole<1){ // короткие сэмплы затихают сами, плавная ручка им не нужна и стоит дорого
     g.gain.value=vel;src.connect(g);g.connect(busOf(deck,part));src.start(at);return;
   }
@@ -247,7 +243,7 @@ function playBar(deck,n,start,layer,from=0){
     const own=part.layer||'base';
     if(part.loop||!deck.lit[own]||(layer&&own!==layer)||(part.when&&!part.when(pass,bar)))continue;
     part.play((note,beatNo,len,vel)=>{
-      const at=start+beatNo*track.beat+roll()*.014;
+      const at=start+beatNo*track.beat+roll()*(track.loose??.014);
       if(at>=from)strike(deck,part,note,at,len*track.beat,vel*(.9+.2*roll()));
     },q);
   }
