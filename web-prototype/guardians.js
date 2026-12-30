@@ -4,7 +4,7 @@
 
 // ---------- Ратмир ----------
 const ratmirHero={
-  title:'Ратмир',hp:12,speed:116,feet:33,
+  title:'Ратмир',hp:12,speed:102,feet:33,size:.88, // size уменьшает рисунок, дальность меча и шаг
   animations:{fly:'run'},
   story:'Король-берсерк. Чем глубже рана, тем тяжелее его меч.',
   dialogue:['«Корону не снимаю. Под ней я помню, за кого дерусь.»','«Манекен уже сдался. Веди к тем, кто ещё нет.»'],
@@ -18,7 +18,7 @@ const ratmirHero={
   showcase:['idle','run','slash','rise','breach','whirl','rage','hurt','death'],
   previewScale:{idle:1.15,run:1,slash:.9,rise:.9,breach:.8,whirl:.75,rage:.9,hurt:1,death:.8}
 };
-const RAGE=7;
+const RAGE=7,REACH=ratmirHero.size;
 // Раны дают до +40% урона, ярость ещё в 1,4 раза
 const wrath=p=>(1+.4*(1-Math.max(0,p.hp)/p.maxHp))*(p.rage>0?1.4:1);
 const ratmirSkills={
@@ -26,7 +26,7 @@ const ratmirSkills={
   primary(p){
     p.upward=!p.upward;
     startAction(p,p.upward?'slash':'rise',{moveMul:.6,onFrame:f=>{
-      if(f===animInfo(p).events.hit)hitCircle(p,44,-4,40,2.8);
+      if(f===animInfo(p).events.hit)hitCircle(p,44*REACH,-4,40*REACH,2.8);
     }});
   },
   // Бросок вперёд с мечом: каждый враг на пути ранен один раз
@@ -37,21 +37,21 @@ const ratmirSkills={
       if(f<on||f>off)return;
       moveActor(p,cos*360*dt,sin*360*dt);
       for(const e of G.enemies){
-        const dx=e.x-p.x,dy=bodyY(e)-bodyY(p),along=clamp(dx*cos+dy*sin,0,62);
+        const dx=e.x-p.x,dy=bodyY(e)-bodyY(p),along=clamp(dx*cos+dy*sin,0,62*REACH);
         if(alive(e)&&!hit.has(e)&&Math.hypot(dx-cos*along,dy-sin*along)<14+bodyR(e)){hit.add(e);hurt(e,4,p.x,p.y,p)}
       }
     }});
   },
   special(p){
     startAction(p,'whirl',{moveMul:.7,onFrame:f=>{
-      if(animInfo(p).events.hit.includes(f))hitCircle(p,0,0,70,2.8);
+      if(animInfo(p).events.hit.includes(f))hitCircle(p,0,0,70*REACH,2.8);
     }});
   },
   super(p){
     startAction(p,'rage',{moveMul:.2,onFrame:f=>{
       if(f!==animInfo(p).events.roar)return;
       p.rage=RAGE;G.shake=Math.max(G.shake,5);
-      burst(p.x,p.y,[255,110,70],26);hitCircle(p,0,0,58,1);
+      burst(p.x,p.y,[255,110,70],26);hitCircle(p,0,0,58*REACH,1);
     }});
   }
 };

@@ -224,7 +224,7 @@ function moveHall(dt){
     }
   }else{
     const [ix,iy]=moveAxes();
-    const step=dt*125/(Math.hypot(ix,iy)||1);
+    const step=dt*125*(HEROES[p.kind].size||1)/(Math.hypot(ix,iy)||1);
     p.x+=step*ix; p.y+=step*iy;
     for(const npc of hall.residents)if(distanceTo(p,npc)<20){
       const angle=Math.atan2(p.y-npc.y,p.x-npc.x);
@@ -415,7 +415,7 @@ function drawLock(c,x,y){
   c.restore();
 }
 function drawInhabitant(c,a,snap){
-  const scale=a.scale,feet=HEROES[a.kind].feet;
+  const scale=sizeOf(a),feet=HEROES[a.kind].feet;
   const sy=feet?a.y-feet*scale:a.y-36*HERO_SIZE+Math.sin(hall.time*2+a.home)*1.5;
   c.save();c.translate(a.x,a.y);c.scale(1,.25);
   glow(c,0,0,30*scale,'#030513',.8);c.restore();

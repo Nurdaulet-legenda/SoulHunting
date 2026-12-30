@@ -67,6 +67,10 @@ const path=require('node:path'),fs=require('node:fs');
         G.player.hp=7;const before=lost(e);e.x=G.player.x+55;e.y=G.player.y;S.primary(G.player);step(38);
         check(lost(e)-before>4.5&&G.player.hp>7,'в ярости удар ещё сильнее и лечит');
         step(460);check(!(G.player.rage>0),'ярость проходит');
+        arena(K);const q=G.player,ground=actorY(q)+HEROES[K].feet*sizeOf(q);
+        check(sizeOf(q)<1&&Math.abs(ground-(q.y+FOOT))<.01,'Ратмир меньше остальных, ступни стоят на точке столкновения');
+        const x0=q.x;keys.add('KeyD');step(60);keys.clear();
+        check(Math.abs(q.x-x0-HEROES[K].speed)<4&&HERO_KINDS.every(k=>k===K||HEROES[k].speed>HEROES[K].speed),'и ходит медленнее всех героев: '+Math.round(q.x-x0)+' пикселей в секунду');
         // ---------- Монстры ----------
         const hero='pixie';
         [e]=arena(hero,['night_hook',140]);let hp=G.player.hp;

@@ -195,7 +195,8 @@ function makeActor(kind, x, y, o = {}) {
 }
 const bodyY = a => a.y - 4 * a.scale;
 // У пешего героя ступни совпадают с точкой столкновения, у духов тень ниже.
-const actorY = a => a.y + (FOOT - (castOf(a)?.feet ?? FOOT)) * a.scale;
+const sizeOf = a => a.scale * (castOf(a)?.size || 1); // size меняет рисунок и дальность ударов, ноги остаются на месте
+const actorY = a => a.y + FOOT * a.scale - (castOf(a)?.feet ?? FOOT) * sizeOf(a);
 const shadowY = a => a.y + (castOf(a)?.feet ? FOOT : GROUND) * a.scale;
 const bodyR = a => a.body * a.scale;
 const alive = a => a && !a.dead && !a.spawning && !a.remove;
@@ -973,7 +974,7 @@ function drawActor(c, a) {
   // Струя вверх идёт от нас, поэтому рисуется за героем
   const spray = a.anim.name==='spray', away = a.side==='up' || a.side==='upright';
   if (spray && away) drawSpray(c,a,f);
-  drawSprite(c, r, a.x, actorY(a), mirrored(a), a.scale, alpha, a.flash > 0 && (castOf(a)?.flash || true));
+  drawSprite(c, r, a.x, actorY(a), mirrored(a), sizeOf(a), alpha, a.flash > 0 && (castOf(a)?.flash || true));
   if (spray && !away) drawSpray(c,a,f);
 }
 
@@ -983,7 +984,7 @@ function drawShadow(c, a) {
   let k = actorOpacity(a);
   if (a.anim.name === 'spawn') k = clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
   if (a.anim.name === 'death') k = 1 - clamp(a.anim.t / (info.frames * info.frame_ms), 0, 1);
-  const s = a.scale, x = Math.round(a.x), y = Math.round(shadowY(a));
+  const s = sizeOf(a), x = Math.round(a.x), y = Math.round(shadowY(a));
   c.fillStyle = `rgba(0,0,0,${0.4 * k})`;
   c.beginPath(); c.ellipse(x, y, 13 * s, 4 * s, 0, 0, Math.PI * 2); c.fill();
   if (a.dead) return;
@@ -1104,7 +1105,7 @@ function drawWorld(c) {
 function drawDebugWorld(c, actors) {
   c.lineWidth = 1;
   for (const a of actors) {
-    const r = frameRect(a.def, a.anim.name, frameOf(a)), s = a.scale;
+    const r = frameRect(a.def, a.anim.name, frameOf(a)), s = sizeOf(a);
     const flip = mirrored(a);
     const left = flip ? a.x - (r.sw - r.px) * s : a.x - r.px * s;
     c.strokeStyle = 'rgba(255,0,255,0.6)';
@@ -1112,7 +1113,7 @@ function drawDebugWorld(c, actors) {
     c.strokeStyle = 'rgba(0,255,255,0.8)';
     c.beginPath(); c.arc(a.x, bodyY(a), bodyR(a), 0, Math.PI * 2); c.stroke();
     c.strokeStyle = 'rgba(0,255,0,0.8)';
-    c.beginPath(); c.arc(a.x, a.y + FOOT * s, 10 * s, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(a.x, a.y + FOOT * a.scale, 10 * a.scale, 0, Math.PI * 2); c.stroke();
     c.fillStyle = '#ff0';
     c.fillRect(Math.round(a.x) - 2, Math.round(a.y), 5, 1);
     c.fillRect(Math.round(a.x), Math.round(a.y) - 2, 1, 5);
