@@ -170,7 +170,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     assert.equal(await p.evaluate(()=>profile.bank),result.bank+3);
     await key('Enter');await state('hall');
     await p.goto(file('index')+'?room=1');await state('select');
-    assert.deepEqual(await p.evaluate(()=>G.cards.map(c=>c.kind)),['pixie','moon','alchemist']);
+    assert.deepEqual(await p.evaluate(()=>G.cards.map(c=>c.kind)),['pixie','moon','alchemist','crown_knight']);
     await key('1');await state('play');
     assert.deepEqual(await p.evaluate(()=>[G.hero,G.room.drawn,!!G.run]),['pixie',true,false]);
     // Монстрами можно управлять только по тестовой ссылке

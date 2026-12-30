@@ -20,7 +20,7 @@ const path=require('node:path');
     assert.equal(await p.evaluate(()=>page.title),'Мирон Медник');
     await shot('miron-collection');
     await key('Escape');await key('Enter');await state('hall');
-    assert.deepEqual(await p.evaluate(()=>hall.residents.map(n=>[n.kind,n.locked])),[['moon',true],['alchemist',false]]);
+    assert.deepEqual(await p.evaluate(()=>hall.residents.map(n=>[n.kind,n.locked])),[['moon',true],['alchemist',false],['crown_knight',false]]);
     await p.keyboard.down('ArrowLeft');
     await p.waitForFunction(()=>hall.p.x<=171&&(keys.clear(),true));
     await p.keyboard.up('ArrowLeft');await p.keyboard.down('ArrowUp');
@@ -28,7 +28,7 @@ const path=require('node:path');
     await p.keyboard.up('ArrowUp');await shot('miron-hall');
     await key('f');await shot('miron-talk');await key('Enter');
     await p.waitForFunction(()=>profile.hero==='alchemist'&&!hall.phase);
-    assert.deepEqual(await p.evaluate(()=>hall.residents.map(n=>n.kind)),['moon','pixie']);
+    assert.deepEqual(await p.evaluate(()=>hall.residents.map(n=>n.kind)),['moon','pixie','crown_knight']);
     await p.reload();await state('title');
     assert.deepEqual(await p.evaluate(()=>[profile.hero,saveWarning]),['alchemist','']);
     await key('Enter');await state('hall');
@@ -113,7 +113,7 @@ const path=require('node:path');
       await p.evaluate(()=>{
         G.stop=1e9;
         G.cards.forEach((card,i)=>{
-          card.idx=card.list.indexOf(['nova','orbit','spray'][i]);card.t=[.46,.45,.68][i];
+          card.idx=card.list.indexOf(['nova','orbit','spray','whirl'][i]);card.t=[.46,.45,.68,.28][i];
         });
         render();
       });
@@ -124,7 +124,8 @@ const path=require('node:path');
     assert.deepEqual(await p.evaluate(()=>[G.hero,!!G.run]),['alchemist',false]);
     await p.waitForFunction(()=>alive(G.player));
     await key('Escape');await key('Tab');await state('select');
-    await p.mouse.click(1060,360);await state('play');
+    const [x,y]=await p.evaluate(()=>{const r=cardRect(HERO_KINDS.indexOf('alchemist')),b=canvas.getBoundingClientRect();return [b.left+(r.x+r.w/2)*b.width/VIEW_W,b.top+(r.y+r.h/2)*b.height/VIEW_H]});
+    await p.mouse.click(x,y);await state('play');
     assert.equal(await p.evaluate(()=>G.hero),'alchemist');
     for(const kind of ['alchemist','fire_reaper','swamp_spirit']){
       await p.goto(url+'?hero='+kind+'&room=5&demo');await state('play');

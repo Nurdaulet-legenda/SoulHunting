@@ -41,7 +41,7 @@ const path=require('node:path');
     const log=await p.evaluate(()=>{
       const out=[],check=(x,msg)=>{if(!x)throw Error(msg);out.push(msg)};
       check(Object.values(SPR).every(d=>d.frame_size.join()==='128,128'),'у всех духов кадр 128×128');
-      check(HERO_KINDS.join()==='pixie,moon,alchemist','герои: Pixie, Лунный странник и Мирон Медник');
+      check(HERO_KINDS.join()==='pixie,moon,alchemist,crown_knight','герои: Pixie, Лунный странник, Мирон Медник и Ратмир');
       const kinds=new Set(Array.from({length:5},(_,i)=>encounter(i+1)).flat(2).map(m=>m.kind));
       check(kinds.has('swamp_spirit')&&kinds.has('fire_reaper')&&!HERO_KINDS.some(k=>kinds.has(k)),'Болотный дух и Жнец среди монстров');
       const lost=e=>Math.round((40-e.hp)*10)/10;

@@ -59,7 +59,7 @@ const path=require('node:path');
     await p.evaluate(()=>closePage());
     const log=await p.evaluate(()=>{
       const out=[],check=(x,msg)=>{if(!x)throw Error(msg);out.push(msg)};
-      check(hall.residents.map(n=>n.kind).join()==='moon,alchemist'&&hall.residents.every(a=>!a.locked),'после победы оба духа доступны');
+      check(hall.residents.map(n=>n.kind).join()==='moon,alchemist,crown_knight'&&hall.residents.every(a=>!a.locked),'после победы все духи доступны');
       const place=(x,y)=>{hall.p.x=x;hall.p.y=y};
       // Все места, куда можно встать, находим самим движением: по шагу в четыре стороны.
       const steps={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},seen=new Map(),queue=[[circle.x,circle.y]];
