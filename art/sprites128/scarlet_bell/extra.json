@@ -1,0 +1,126 @@
+{
+  "animations": {
+    "run": {
+      "image": "moves.png",
+      "row": 0,
+      "frames": 8,
+      "frames_per_row": 8,
+      "frame_ms": 90,
+      "loop": true,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "ring": {
+      "image": "moves.png",
+      "row": 1,
+      "frames": 14,
+      "frames_per_row": 8,
+      "frame_ms": 62,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ],
+      "events": {
+        "ring": [
+          5,
+          7,
+          9
+        ]
+      }
+    },
+    "mace": {
+      "image": "moves.png",
+      "row": 3,
+      "frames": 10,
+      "frames_per_row": 8,
+      "frame_ms": 58,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ],
+      "events": {
+        "hit": 5
+      }
+    },
+    "hurt": {
+      "image": "moves.png",
+      "row": 5,
+      "frames": 5,
+      "frames_per_row": 8,
+      "frame_ms": 60,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "death": {
+      "image": "moves.png",
+      "row": 6,
+      "frames": 14,
+      "frames_per_row": 8,
+      "frame_ms": 80,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "spawn": {
+      "image": "moves.png",
+      "row": 8,
+      "frames": 11,
+      "frames_per_row": 8,
+      "frame_ms": 70,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "note_fly": {
+      "image": "note_fly.png",
+      "row": 0,
+      "frames": 4,
+      "frames_per_row": 8,
+      "frame_ms": 70,
+      "loop": true,
+      "frame_size": [
+        28,
+        28
+      ],
+      "pivot": [
+        14,
+        14
+      ]
+    }
+  }
+}

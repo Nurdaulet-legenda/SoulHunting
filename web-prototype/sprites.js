@@ -672,6 +672,192 @@ window.SPRITES = {
       }
     }
   },
+  "crown_knight": {
+    "base": "../art/sprites128/crown_knight/",
+    "sheet": "../art/sprites128/crown_knight/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      64,
+      64
+    ],
+    "columns": 8,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 16,
+        "frame_ms": 115,
+        "loop": true,
+        "rows": 2,
+        "frames_per_row": 8
+      },
+      "run": {
+        "image": "moves.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 80,
+        "loop": true,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ]
+      },
+      "slash": {
+        "image": "moves.png",
+        "row": 1,
+        "frames": 11,
+        "frames_per_row": 8,
+        "frame_ms": 46,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ],
+        "events": {
+          "hit": 5
+        }
+      },
+      "rise": {
+        "image": "moves.png",
+        "row": 3,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 46,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ],
+        "events": {
+          "hit": 4
+        }
+      },
+      "breach": {
+        "image": "moves.png",
+        "row": 5,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 52,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ],
+        "events": {
+          "on": 3,
+          "off": 7
+        }
+      },
+      "whirl": {
+        "image": "moves.png",
+        "row": 7,
+        "frames": 16,
+        "frames_per_row": 8,
+        "frame_ms": 46,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ],
+        "events": {
+          "hit": [
+            4,
+            10
+          ]
+        }
+      },
+      "rage": {
+        "image": "moves.png",
+        "row": 9,
+        "frames": 12,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ],
+        "events": {
+          "roar": 5
+        }
+      },
+      "hurt": {
+        "image": "moves.png",
+        "row": 11,
+        "frames": 6,
+        "frames_per_row": 8,
+        "frame_ms": 60,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ]
+      },
+      "death": {
+        "image": "moves.png",
+        "row": 12,
+        "frames": 16,
+        "frames_per_row": 8,
+        "frame_ms": 62,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ]
+      },
+      "spawn": {
+        "image": "moves.png",
+        "row": 14,
+        "frames": 12,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          240,
+          168
+        ],
+        "pivot": [
+          96,
+          108
+        ]
+      }
+    }
+  },
   "fire_reaper": {
     "base": "../art/sprites128/fire_reaper/",
     "sheet": "../art/sprites128/fire_reaper/sheet.png",
@@ -1056,6 +1242,111 @@ window.SPRITES = {
       }
     }
   },
+  "grave_moth": {
+    "base": "../art/sprites128/grave_moth/",
+    "sheet": "../art/sprites128/grave_moth/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      57,
+      64
+    ],
+    "columns": 8,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 8,
+        "frame_ms": 130,
+        "loop": true
+      },
+      "run": {
+        "image": "moves.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 62,
+        "loop": true,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "dive": {
+        "image": "moves.png",
+        "row": 1,
+        "frames": 12,
+        "frames_per_row": 8,
+        "frame_ms": 58,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "on": 5,
+          "off": 9
+        }
+      },
+      "hurt": {
+        "image": "moves.png",
+        "row": 3,
+        "frames": 5,
+        "frames_per_row": 8,
+        "frame_ms": 60,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "death": {
+        "image": "moves.png",
+        "row": 4,
+        "frames": 13,
+        "frames_per_row": 8,
+        "frame_ms": 80,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "spawn": {
+        "image": "moves.png",
+        "row": 6,
+        "frames": 11,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      }
+    }
+  },
   "moon": {
     "base": "../art/sprites128/moon/",
     "sheet": "../art/sprites128/moon/sheet.png",
@@ -1180,6 +1471,145 @@ window.SPRITES = {
       }
     }
   },
+  "night_hook": {
+    "base": "../art/sprites128/night_hook/",
+    "sheet": "../art/sprites128/night_hook/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      57,
+      64
+    ],
+    "columns": 8,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 8,
+        "frame_ms": 130,
+        "loop": true
+      },
+      "run": {
+        "image": "moves.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 72,
+        "loop": true,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "strike": {
+        "image": "moves.png",
+        "row": 1,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 58,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "hit": 5
+        }
+      },
+      "cast": {
+        "image": "moves.png",
+        "row": 3,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 66,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "release": 5
+        }
+      },
+      "hurt": {
+        "image": "moves.png",
+        "row": 5,
+        "frames": 5,
+        "frames_per_row": 8,
+        "frame_ms": 60,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "death": {
+        "image": "moves.png",
+        "row": 6,
+        "frames": 13,
+        "frames_per_row": 8,
+        "frame_ms": 80,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "spawn": {
+        "image": "moves.png",
+        "row": 8,
+        "frames": 11,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "hook_fly": {
+        "image": "hook_fly.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 45,
+        "loop": true,
+        "frame_size": [
+          48,
+          48
+        ],
+        "pivot": [
+          24,
+          24
+        ]
+      }
+    }
+  },
   "pixie": {
     "base": "../art/sprites128/pixie/",
     "sheet": "../art/sprites128/pixie/sheet.png",
@@ -1289,6 +1719,288 @@ window.SPRITES = {
         "pivot": [
           64,
           64
+        ]
+      }
+    }
+  },
+  "root_maw": {
+    "base": "../art/sprites128/root_maw/",
+    "sheet": "../art/sprites128/root_maw/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      57,
+      64
+    ],
+    "columns": 8,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 8,
+        "frame_ms": 130,
+        "loop": true
+      },
+      "run": {
+        "image": "moves.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 92,
+        "loop": true,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "bite": {
+        "image": "moves.png",
+        "row": 1,
+        "frames": 9,
+        "frames_per_row": 8,
+        "frame_ms": 66,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "hit": 5
+        }
+      },
+      "slam": {
+        "image": "moves.png",
+        "row": 3,
+        "frames": 13,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "slam": 6
+        }
+      },
+      "hurt": {
+        "image": "moves.png",
+        "row": 5,
+        "frames": 5,
+        "frames_per_row": 8,
+        "frame_ms": 60,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "death": {
+        "image": "moves.png",
+        "row": 6,
+        "frames": 15,
+        "frames_per_row": 8,
+        "frame_ms": 80,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "spawn": {
+        "image": "moves.png",
+        "row": 8,
+        "frames": 12,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "roots": {
+        "image": "roots.png",
+        "row": 0,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 66,
+        "loop": false,
+        "frame_size": [
+          88,
+          84
+        ],
+        "pivot": [
+          44,
+          66
+        ]
+      }
+    }
+  },
+  "scarlet_bell": {
+    "base": "../art/sprites128/scarlet_bell/",
+    "sheet": "../art/sprites128/scarlet_bell/sheet.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "pivot": [
+      57,
+      64
+    ],
+    "columns": 8,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 8,
+        "frame_ms": 130,
+        "loop": true
+      },
+      "run": {
+        "image": "moves.png",
+        "row": 0,
+        "frames": 8,
+        "frames_per_row": 8,
+        "frame_ms": 90,
+        "loop": true,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "ring": {
+        "image": "moves.png",
+        "row": 1,
+        "frames": 14,
+        "frames_per_row": 8,
+        "frame_ms": 62,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "ring": [
+            5,
+            7,
+            9
+          ]
+        }
+      },
+      "mace": {
+        "image": "moves.png",
+        "row": 3,
+        "frames": 10,
+        "frames_per_row": 8,
+        "frame_ms": 58,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ],
+        "events": {
+          "hit": 5
+        }
+      },
+      "hurt": {
+        "image": "moves.png",
+        "row": 5,
+        "frames": 5,
+        "frames_per_row": 8,
+        "frame_ms": 60,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "death": {
+        "image": "moves.png",
+        "row": 6,
+        "frames": 14,
+        "frames_per_row": 8,
+        "frame_ms": 80,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "spawn": {
+        "image": "moves.png",
+        "row": 8,
+        "frames": 11,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": false,
+        "frame_size": [
+          176,
+          144
+        ],
+        "pivot": [
+          76,
+          90
+        ]
+      },
+      "note_fly": {
+        "image": "note_fly.png",
+        "row": 0,
+        "frames": 4,
+        "frames_per_row": 8,
+        "frame_ms": 70,
+        "loop": true,
+        "frame_size": [
+          28,
+          28
+        ],
+        "pivot": [
+          14,
+          14
         ]
       }
     }

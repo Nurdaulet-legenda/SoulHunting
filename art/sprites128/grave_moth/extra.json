@@ -1,0 +1,88 @@
+{
+  "animations": {
+    "run": {
+      "image": "moves.png",
+      "row": 0,
+      "frames": 8,
+      "frames_per_row": 8,
+      "frame_ms": 62,
+      "loop": true,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "dive": {
+      "image": "moves.png",
+      "row": 1,
+      "frames": 12,
+      "frames_per_row": 8,
+      "frame_ms": 58,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ],
+      "events": {
+        "on": 5,
+        "off": 9
+      }
+    },
+    "hurt": {
+      "image": "moves.png",
+      "row": 3,
+      "frames": 5,
+      "frames_per_row": 8,
+      "frame_ms": 60,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "death": {
+      "image": "moves.png",
+      "row": 4,
+      "frames": 13,
+      "frames_per_row": 8,
+      "frame_ms": 80,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    },
+    "spawn": {
+      "image": "moves.png",
+      "row": 6,
+      "frames": 11,
+      "frames_per_row": 8,
+      "frame_ms": 70,
+      "loop": false,
+      "frame_size": [
+        176,
+        144
+      ],
+      "pivot": [
+        76,
+        90
+      ]
+    }
+  }
+}

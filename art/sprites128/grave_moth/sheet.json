@@ -1,0 +1,19 @@
+{
+  "frame_size": [
+    128,
+    128
+  ],
+  "pivot": [
+    57,
+    64
+  ],
+  "columns": 8,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 8,
+      "frame_ms": 130,
+      "loop": true
+    }
+  }
+}
