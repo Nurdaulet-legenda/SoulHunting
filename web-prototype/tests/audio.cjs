@@ -24,7 +24,7 @@ for(const [name,n] of Object.entries(synth.count)){
     const {rate,data}=synth.render(name+'#'+v);
     let peak=0;for(const x of data){if(!(Math.abs(x)<=1))assert.fail(name+': брак в отсчётах');peak=Math.max(peak,Math.abs(x))}
     assert.ok(peak>.03,name+' слишком тихий');
-    if(!/^inst\.(drone|swampair|air)$/.test(name))assert.ok(Math.abs(data.at(-1))<.01,name+' обрывается щелчком');
+    if(!/^inst\.(drone|air)$/.test(name))assert.ok(Math.abs(data.at(-1))<.01,name+' обрывается щелчком');
     made[name].push({rate,data});
   }
 }
@@ -123,7 +123,8 @@ check(true,'удары звучат в кадр попадания');
       // Сцены
       const deck=name=>p.waitForFunction(n=>sound.deck?.name===n,name);
       await p.evaluate(()=>{profile=fresh();profile.wins=1;closePage();G.fade=G.fadeDir=0;enterHall()});await deck('hall');
-      assert.deepEqual(await p.evaluate(()=>[sound.deck.loops.length,Object.keys(airLevels()).length]),[0,0]);
+      assert.equal(await p.evaluate(()=>sound.deck.loops.length),0);
+      await p.waitForFunction(()=>sound.mix.wind.gain.value<.005);
       check(await p.evaluate(()=>{ // жители тренируются молча, сам герой слышен
         const a=makeActor('moon',hall.p.x+30,hall.p.y),old=hall.p;
         const other=heard(()=>act(a,()=>startAction(a,'cut')));hall.p=a;
@@ -133,6 +134,8 @@ check(true,'удары звучат в кадр попадания');
       await p.evaluate(()=>run('pixie',2));await deck('battle');await p.waitForFunction(()=>sound.deck.lit.calm);
       assert.equal(await p.evaluate(()=>!!sound.deck.lit.fight),false);
       await p.evaluate(()=>{foe('swamp_spirit')});await p.waitForFunction(()=>sound.deck.lit.fight&&!sound.deck.lit.calm);
+      assert.ok(await p.evaluate(()=>sound.mix.wind.gain.value<.005&&!sound.deck.loops.length&&!sound.count['inst.swampair']));
+      check(true,'в бою нет фонового шума');
       check(true,'в болоте тихий перебор, с появлением врагов вступают барабаны и гитары');
       await p.evaluate(()=>{run('pixie',3);window.b=foe('bell_ringer',{boss:true,body:22})});await deck('boss');
       assert.equal(await p.evaluate(()=>!!sound.deck.lit.rage),false);

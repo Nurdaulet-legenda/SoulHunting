@@ -683,12 +683,16 @@ function synth(){
       thump(b,{at:.85,f:120,to:30,dur:1.1,gain:.9});
       return wind(b,{at:.85,dur:1.6,f:[[0,2400],[1.6,180]],q:.9,a:decay(.01,.4),gain:.5});
     }],
-    'world.warn':[2,.38,()=>bubbles(buf(1.6),{dur:1.35,n:30,low:140,high:560,size:.08})],
+    // Ядовитый круг: два сухих удара предупреждают, глухой хлопок — разрыв. Без плеска, он повторяется весь бой
+    'world.warn':[2,.38,v=>{
+      const b=buf(.8);
+      for(const at of [0,.17])ring(b,{at,f:hz(v?51:50),parts:[[1,1,.16],[2.76,.45,.06],[5.4,.2,.025]],gain:at?.7:.5});
+      return b;
+    }],
     'world.poison':[2,.75,()=>{
-      const b=buf(.9);
-      thump(b,{f:150,to:52,dur:.25,gain:.7});
-      wind(b,{dur:.4,f:[[0,2600],[.4,300]],q:.8,a:decay(.004,.09),gain:.6});
-      return bubbles(b,{dur:.5,n:20,low:200,high:900,gain:.6});
+      const b=buf(.6);
+      thump(b,{f:170,to:56,dur:.28,gain:.9});
+      return wind(b,{dur:.12,f:[[0,1800],[.12,500]],q:.8,a:decay(.002,.025),gain:.5});
     }],
     'world.echo':[1,.9,()=>{
       const b=buf(1.5);
@@ -905,17 +909,7 @@ function synth(){
     }
     return b;
   },true);
-  // Шумы места, тоже петлями
-  one('swampair',1,.35,()=>{
-    const b=buf(15);
-    wind(b,{dur:15,f:[[0,260],[4,420],[8,300],[12,480],[15,260]],q:.9,a:t=>.7+.3*Math.sin(t*1.1),gain:.35});
-    for(let i=0;i<16;i++){
-      const at=between(.3,14),f=between(650,1700);
-      tone(b,{at,dur:.09,f:[[0,f],[.09,f*1.7]],a:decay(.003,.022),gain:between(.1,.45)});
-      if(i%3===0)tone(b,{at:at+.13,dur:.07,f:[[0,f*1.3],[.07,f*2]],a:decay(.003,.016),gain:.14});
-    }
-    return loop(b,1);
-  },true);
+  // Ветер для меню, тоже петлёй
   one('air',1,.3,()=>{
     const b=buf(15);
     wind(b,{dur:15,f:[[0,300],[3,520],[7,330],[11,610],[15,300]],q:3,a:t=>.6+.4*Math.sin(t*.8),gain:.6});

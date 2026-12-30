@@ -94,7 +94,7 @@ function makeMixer(ctx){
   });
   const music=gain(muffles[0]),musicWet=gain(muffles[1]),sfxBus=gain(limit),sfxWet=gain(floor,.3);
   sfxBus.connect(sfxWet);
-  return {ctx,roll,muffles,music,musicWet,sfx:sfxBus,air:{}};
+  return {ctx,roll,muffles,music,musicWet,sfx:sfxBus};
 }
 // Браузер разрешает звук только после первого нажатия, приложения — сразу.
 // Сэмплы рассчитаны на 32 кГц, выше считать незачем: это экономит треть работы процессора.
@@ -118,7 +118,7 @@ if(desktop||mobileApp)wakeSound();
 // Начинаем после загрузки рисунков, чтобы не задерживать появление меню.
 function loadSounds(){
   const order=['ui','inst.choir','inst.drone','inst.box','inst.harp','inst.bell','inst.cello','inst.chant','inst.water','inst.whisper',
-    'inst.air','inst.piano','inst.pad','inst.flute',profile?.hero||'pixie','world','inst.clean','inst.swampair','inst.kick','inst.snare','inst.hat',
+    'inst.air','inst.piano','inst.pad','inst.flute',profile?.hero||'pixie','world','inst.clean','inst.kick','inst.snare','inst.hat',
     'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','bell_ringer','irden'];
   const place=id=>order.findIndex(p=>id===p||id.startsWith(p+'.'));
   const queue=Object.keys(sound.count).sort((a,b)=>place(a)-place(b))
@@ -162,12 +162,7 @@ function musicScene(){
   }
   return 'title';
 }
-// Какие петли шума звучат и насколько громко. В лобби только музыка.
-function airLevels(){
-  if(G.state==='play'||G.state==='paused')return {swampair:.75,air:.3};
-  return G.state==='title'?{air:.45}:{};
-}
-let volume='',airAt=0;
+let volume='';
 function mixTick(){
   const m=sound.mix,{ctx}=m,now=ctx.currentTime,glide=(p,v,t)=>p.setTargetAtTime(v,now,t);
   const key=options.music+' '+options.sound;
@@ -191,19 +186,14 @@ function mixTick(){
     light(sound.deck,'rage',foes.some(e=>e.boss&&(e.enraged||e.hp<e.maxHp*.5)),now);
     playAhead(sound.deck,now+.6);
   }
-  if(now-airAt<.2&&now>=airAt)return;
-  airAt=now;
-  const levels=airLevels();
-  for(const id of ['swampair','air']){
-    const buffer=sound.bank['inst.'+id+'#0'],want=levels[id]||0;
-    if(!m.air[id]){
-      if(!want||!buffer)continue;
-      const src=ctx.createBufferSource(),g=ctx.createGain();
-      src.buffer=buffer;src.loop=true;g.gain.value=0;src.connect(g);g.connect(m.sfx);src.start();
-      m.air[id]=g;
-    }
-    glide(m.air[id].gain,want,.5);
+  // Ветер слышен только в меню. В лобби и в бою фонового шума нет
+  const wind=G.state==='title',buffer=sound.bank['inst.air#0'];
+  if(!m.wind&&wind&&buffer){
+    const src=ctx.createBufferSource();
+    m.wind=ctx.createGain();m.wind.gain.value=0;
+    src.buffer=buffer;src.loop=true;src.connect(m.wind);m.wind.connect(m.sfx);src.start();
   }
+  if(m.wind&&wind!==m.blows){m.blows=wind;glide(m.wind.gain,wind?.45:0,.5)}
 }
 
 // ---------- Каждый кадр ----------
