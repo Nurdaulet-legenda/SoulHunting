@@ -587,6 +587,242 @@ function synth(){
       return crackle(b,{dur:2,n:46,gain:.22});
     }],
 
+    // ---------- Ратмир: тяжёлая сталь, кольчуга, рык короля ----------
+    'crown_knight.step':[4,.3,v=>{
+      const b=buf(.3);
+      thump(b,{f:[92,84,99,88][v],to:46,dur:.09,gain:.8});
+      wind(b,{dur:.05,f:[1300,1100,1500,1200][v],q:.8,a:decay(.002,.014),gain:.3});
+      return chain(b,{at:.01,dur:.07,n:3,low:1700,high:3600,gain:.22});
+    }],
+    'crown_knight.slash':[4,.95,v=>{
+      const b=buf(1),f=[352,392,330,370][v];
+      wind(b,{dur:.44,f:[[0,190],[.138,[1500,1750,1350,1620][v]],[.44,230]],q:1.1,a:swell(.138,.44),gain:.95});
+      thump(b,{at:.125,f:104,to:40,dur:.26,gain:.7});
+      ring(b,{at:.13,f,parts:IRON,gain:.26,long:2.6});ring(b,{at:.13,f:f*4.1,parts:SILVER,gain:.09,long:.5});
+      if(v%2)voice(b,{at:.05,dur:.17,f:[[0,v===1?118:106],[.17,86]],say:v===1?'a':'e',size:.86,rough:.55,a:swell(.05,.17),gain:.35});
+      return b;
+    }],
+    'crown_knight.breach':[2,1.05,v=>{
+      const b=buf(1.1);
+      voice(b,{dur:.4,f:[[0,96],[.12,v?142:130],[.4,92]],say:'oa',size:.84,rough:.7,a:swell(.11,.4),gain:.5});
+      wind(b,{dur:.55,f:[[0,320],[.13,2100],[.4,1300],[.55,300]],q:1.2,a:swell(.13,.55),gain:.85});
+      for(let i=0;i<4;i++)thump(b,{at:.1+i*.075,f:96,to:50,dur:.08,gain:.45});
+      ring(b,{at:.12,f:v?540:505,parts:IRON,gain:.25,long:2.2});
+      return chain(b,{at:.05,dur:.35,n:9,low:1500,high:3400,gain:.18});
+    }],
+    'crown_knight.whirl':[1,1.1,()=>{
+      const b=buf(1.5);
+      for(const [at,peak,g] of [[0,.184,.85],[.3,.16,1]]){
+        wind(b,{at,dur:.38,f:[[0,180],[peak,1500],[.38,220]],q:1.3,a:swell(peak,.38),gain:g*.85});
+        ring(b,{at:at+peak-.01,f:at?410:365,parts:IRON,gain:.26*g,long:2.4});
+        thump(b,{at:at+peak-.012,f:100,to:40,dur:.24,gain:.6*g});
+      }
+      return voice(b,{at:.1,dur:.62,f:[[0,92],[.35,138],[.62,100]],say:'uao',size:.85,rough:.65,a:swell(.38,.62),gain:.35});
+    }],
+    'crown_knight.rage':[1,1.3,()=>{
+      const b=buf(2.6);
+      wind(b,{dur:.36,f:[[0,160],[.35,1200]],q:1.4,a:swell(.34,.36),gain:.4});
+      voice(b,{at:.18,dur:1.6,f:[[0,88],[.2,152],[.8,140],[1.6,74]],say:'uaao',size:.78,rough:.95,breath:.3,a:swell(.2,1.6),gain:.95});
+      thump(b,{at:.345,f:112,to:32,dur:.8,gain:1});
+      for(const n of [50,57,62])tone(b,{at:.34,dur:1.8,f:hz(n),type:'saw',a:decay(.02,.5),gain:.07});
+      return crackle(b,{at:.34,dur:1.5,n:120,fade:1,gain:.35});
+    }],
+    'crown_knight.spawn':[1,.8,()=>{
+      const b=buf(2.2);
+      [62,69,74].forEach((n,i)=>ring(b,{at:.1+i*.16,f:hz(n),parts:SILVER,gain:.22,long:1.2}));
+      chain(b,{at:.1,dur:.6,n:12,low:1300,high:3200,gain:.3});
+      thump(b,{at:.62,f:110,to:40,dur:.4,gain:.8});ring(b,{at:.62,f:392,parts:IRON,gain:.3,long:3});
+      return voice(b,{at:.8,dur:.5,f:[[0,92],[.2,108],[.5,80]],say:'om',size:.85,rough:.35,gain:.4});
+    }],
+    'crown_knight.hurt':[3,1,v=>{
+      const b=buf(.7);
+      ring(b,{f:[610,560,680][v],parts:IRON,gain:.32,long:1.6});thump(b,{f:140,to:58,dur:.15,gain:.7});
+      voice(b,{at:.01,dur:.26,f:[[0,[136,122,146][v]],[.26,86]],say:['ao','oa','ea'][v],size:.85,rough:.6,a:swell(.03,.26),gain:.8});
+      return chain(b,{at:.03,dur:.16,n:5,low:1600,high:3500,gain:.18});
+    }],
+    'crown_knight.death':[1,1.15,()=>{
+      const b=buf(3);
+      voice(b,{dur:1.3,f:[[0,140],[.2,150],[1.3,52]],say:'aou',size:.82,rough:.55,breath:.3,a:swell(.12,1.3),gain:.8});
+      thump(b,{at:.3,f:96,to:34,dur:.5,gain:1});
+      ring(b,{at:.31,f:330,parts:IRON,gain:.4,long:5});ring(b,{at:.55,f:349,parts:IRON,gain:.18,long:4});
+      chain(b,{at:.32,dur:.8,n:18,gain:.35});
+      [74,69,65,62].forEach((n,i)=>ring(b,{at:.7+i*.22,f:hz(n),parts:SILVER,gain:.16,long:1.6}));
+      return b;
+    }],
+    'crown_knight.voice':[3,.7,v=>{
+      const b=buf(1.6);let t=0;
+      for(const [say,f,d] of [[['om',104,.24],['oa',118,.3]],[['e',122,.14],['ao',112,.2],['om',92,.32]],[['ma',98,.2],['uo',110,.36]]][v]){
+        voice(b,{at:t,dur:d,f:[[0,f],[d*.4,f*1.08],[d,f*.86]],say,size:.84,rough:.3,breath:.14,gain:.7});t+=d+.05;
+      }
+      return chain(b,{at:t,dur:.2,n:4,low:1600,high:3000,gain:.08});
+    }],
+    'crown_knight.dash':[2,.65,v=>{
+      const b=buf(.7);
+      wind(b,{dur:.34,f:[[0,240],[.12,v?1150:1000],[.34,300]],q:1,a:swell(.11,.34),gain:.75});
+      thump(b,{at:.02,f:100,to:48,dur:.1,gain:.6});thump(b,{at:.2,f:90,to:44,dur:.12,gain:.7});
+      return chain(b,{at:.03,dur:.26,n:8,low:1500,high:3400,gain:.3});
+    }],
+
+    // ---------- Ночной ловец: мокрая цепь, тонкие крюки, шёпот ----------
+    'night_hook.strike':[3,.75,v=>{
+      const b=buf(.8);
+      for(const [at,f] of [[0,2600],[.04,3300]])wind(b,{at,dur:.3,f:[[0,700],[.16,f*[1,1.12,.9][v]],[.3,900]],q:2.6,a:swell(.155,.3),gain:.6});
+      ring(b,{at:.165,f:[1180,1260,1090][v],parts:IRON,gain:.3,long:1.5});
+      return chain(b,{at:.1,dur:.25,n:7,low:1900,high:4200,gain:.25});
+    }],
+    'night_hook.cast':[2,.85,v=>{
+      const b=buf(1.1);
+      wind(b,{dur:.36,f:[[0,420],[.19,v?2500:2250],[.36,900]],q:2,a:swell(.19,.36),gain:.8});
+      thump(b,{at:.18,f:150,to:62,dur:.14,gain:.5});
+      return chain(b,{at:.18,dur:.55,n:22,low:1500,high:3600,gain:.3});
+    }],
+    'night_hook.pull':[1,.9,()=>{
+      const b=buf(.9);
+      ring(b,{f:920,parts:IRON,gain:.5,long:2});thump(b,{f:160,to:60,dur:.16,gain:.7});
+      return chain(b,{at:.03,dur:.4,n:20,low:1300,high:3000,gain:.5});
+    }],
+    'night_hook.hurt':[3,.65,v=>{
+      const b=buf(.5);
+      voice(b,{dur:.22,f:[[0,[240,215,262][v]],[.22,150]],say:['ie','ei','ia'][v],size:1.02,rough:.3,breath:.7,a:swell(.03,.22),gain:.75});
+      ring(b,{at:.01,f:[1500,1640,1380][v],parts:IRON,gain:.2,long:.9});
+      return thump(b,{f:160,to:80,dur:.09,gain:.4});
+    }],
+    'night_hook.death':[2,.85,v=>{
+      const b=buf(1.9);
+      voice(b,{dur:1,f:[[0,v?250:228],[1,72]],say:'iau',size:.98,rough:.35,breath:.8,a:swell(.1,1),gain:.7});
+      chain(b,{at:.25,dur:.8,n:26,low:900,high:2700,gain:.45});
+      ring(b,{at:.34,f:v?760:700,parts:IRON,gain:.3,long:3});
+      return wind(b,{at:.3,dur:1.4,f:[[0,2600],[1.4,320]],q:1,a:swell(.2,1.4),gain:.3});
+    }],
+    'night_hook.spawn':[2,.55,v=>{
+      const b=buf(1.3);
+      wind(b,{dur:.8,f:[[0,320],[.7,v?1900:1650],[.8,900]],q:2.2,a:swell(.7,.8),gain:.5});
+      chain(b,{at:.3,dur:.6,n:14,low:1500,high:3600,gain:.35});
+      return ring(b,{at:.72,f:v?1240:1120,parts:IRON,gain:.3,long:2});
+    }],
+    'night_hook.voice':[3,.4,v=>{
+      const b=buf(1.4),d=[1,.8,1.15][v];
+      voice(b,{dur:d,f:[[0,150],[d*.4,[184,168,176][v]],[d,132]],say:['iei','eia','iue'][v],size:1,breath:.95,gain:.8});
+      return chain(b,{at:d*.4,dur:.3,n:5,low:1900,high:3800,gain:.2});
+    }],
+
+    // ---------- Алый звонарь: ручной колокольчик, жар, хрип ----------
+    'scarlet_bell.ring':[2,.75,v=>{
+      const b=buf(1.7);
+      [.124,.248,.372].forEach((at,i)=>{ // три удара на кадрах 5, 7 и 9
+        const f=hz(v?[81,84,81][i]:[82,81,84][i]);
+        ring(b,{at,f,parts:SILVER,gain:.42,long:.8});ring(b,{at,f:f*.5,parts:BRONZE,gain:.13,long:.22});
+        wind(b,{at,dur:.03,f:5200,q:.8,a:decay(.001,.006),gain:.16});
+      });
+      return crackle(b,{at:.1,dur:.7,n:30,fade:1,gain:.12});
+    }],
+    'scarlet_bell.burst':[3,.45,v=>{
+      const b=buf(.6),f=hz([88,86,91][v]);
+      ring(b,{f,parts:SILVER,gain:.35,long:.4});ring(b,{f:f*1.06,parts:SILVER,gain:.2,long:.3});
+      return crackle(b,{dur:.3,n:18,fade:1,gain:.3});
+    }],
+    'scarlet_bell.mace':[2,.85,v=>{
+      const b=buf(1);
+      wind(b,{dur:.36,f:[[0,300],[.17,v?1500:1300],[.36,380]],q:1.3,a:swell(.17,.36),gain:.7});
+      ring(b,{at:.168,f:hz(v?76:74),parts:BRONZE,gain:.34,long:.22});thump(b,{at:.165,f:140,to:56,dur:.16,gain:.75});
+      return crackle(b,{at:.16,dur:.35,n:26,fade:1,gain:.3});
+    }],
+    'scarlet_bell.hurt':[3,.65,v=>{
+      const b=buf(.6);
+      voice(b,{dur:.25,f:[[0,[186,170,204][v]],[.25,108]],say:['ae','eo','oa'][v],size:.94,rough:.7,breath:.4,a:swell(.03,.25),gain:.7});
+      return ring(b,{at:.02,f:hz([81,79,84][v]),parts:SILVER,gain:.18,long:.4});
+    }],
+    'scarlet_bell.death':[2,.9,v=>{
+      const b=buf(2.3);
+      voice(b,{dur:1.1,f:[[0,v?210:192],[1.1,56]],say:'aeu',size:.9,rough:.75,breath:.45,a:swell(.12,1.1),gain:.7});
+      [[.42,76],[.64,75],[.8,72]].forEach(([at,n],i)=>ring(b,{at,f:hz(n+v),parts:BRONZE,gain:.24-i*.05,long:.35})); // колокольчик катится по камню
+      return crackle(b,{at:.2,dur:1.6,n:110,fade:1,gain:.4});
+    }],
+    'scarlet_bell.spawn':[2,.6,v=>{
+      const b=buf(1.6);
+      wind(b,{dur:.8,f:[[0,190],[.72,1300],[.8,800]],q:1.1,a:swell(.72,.8),gain:.45});
+      ring(b,{at:.72,f:hz(v?84:81),parts:SILVER,gain:.35,long:1});
+      return crackle(b,{at:.3,dur:1,n:60,gain:.35});
+    }],
+    'scarlet_bell.voice':[3,.42,v=>{
+      const b=buf(1.5),d=[1,.85,1.2][v];
+      voice(b,{dur:d,f:[[0,112],[d*.5,[134,120,126][v]],[d,90]],say:['eoa','aoe','oea'][v],size:.93,rough:.85,breath:.7,gain:.7});
+      return ring(b,{at:d*.6,f:hz([81,84,79][v]),parts:SILVER,gain:.07,long:.8});
+    }],
+
+    // ---------- Могильная моль: трепет крыльев, стрекот, пыль ----------
+    'grave_moth.dive':[2,.85,v=>{
+      const b=buf(1),beat=v?27:24;
+      wind(b,{dur:.24,f:[[0,900],[.22,2300]],q:1.6,a:t=>swell(.2,.24)(t)*(.35+.65*Math.abs(Math.sin(Math.PI*beat*t))),gain:.4});
+      wind(b,{at:.14,dur:.5,f:[[0,600],[.08,v?3300:2900],[.5,520]],q:1.7,a:t=>swell(.08,.5)(t)*(t>.08?Math.exp(-(t-.08)*4):1),gain:.95});
+      return voice(b,{at:.15,dur:.34,f:[[0,520],[.1,v?940:860],[.34,430]],say:'ia',size:1.5,rough:.5,breath:.45,a:swell(.09,.34),gain:.4});
+    }],
+    'grave_moth.hurt':[3,.6,v=>{
+      const b=buf(.45);
+      voice(b,{dur:.2,f:[[0,[760,690,830][v]],[.2,410]],say:['ie','ia','ei'][v],size:1.5,rough:.45,breath:.35,a:swell(.02,.2),gain:.7});
+      return wind(b,{dur:.2,f:[[0,2600],[.2,900]],q:.9,a:decay(.003,.05),gain:.4});
+    }],
+    'grave_moth.death':[2,.8,v=>{
+      const b=buf(1.8);
+      voice(b,{dur:.9,f:[[0,v?820:760],[.9,190]],say:'iau',size:1.4,rough:.5,breath:.5,a:swell(.07,.9),gain:.65});
+      wind(b,{dur:1.1,f:[[0,1700],[1.1,420]],q:1.2,a:t=>swell(.1,1.1)(t)*(.3+.7*Math.abs(Math.sin(Math.PI*(19*t-6*t*t)))),gain:.6});
+      return shards(b,{at:.5,dur:.9,n:16,low:2600,high:6800,gain:.18});
+    }],
+    'grave_moth.spawn':[2,.5,v=>{
+      const b=buf(1.2),beat=v?23:20;
+      wind(b,{dur:1,f:[[0,500],[.8,1900],[1,1100]],q:1.4,a:t=>swell(.75,1)(t)*(.3+.7*Math.abs(Math.sin(Math.PI*beat*t))),gain:.8});
+      return shards(b,{at:.4,dur:.5,n:9,low:3000,high:7000,gain:.15});
+    }],
+    'grave_moth.voice':[3,.36,v=>{
+      const b=buf(1.1),n=[7,5,9][v];
+      for(let i=0;i<n;i++)voice(b,{at:i*.085,dur:.07,f:[[0,[620,560,700][v]*(1+.04*(i%3))],[.07,470]],say:'i',size:1.5,rough:.6,breath:.4,a:swell(.015,.07),gain:.5});
+      return wind(b,{dur:.9,f:1500,q:1.3,a:t=>swell(.4,.9)(t)*Math.abs(Math.sin(Math.PI*21*t)),gain:.45});
+    }],
+
+    // ---------- Корнеед: утроба зверя, треск дерева, комья земли ----------
+    'root_maw.bite':[2,.95,v=>{
+      const b=buf(.9);
+      voice(b,{dur:.36,f:[[0,58],[.19,v?104:92],[.36,62]],say:'oa',size:.6,rough:1,breath:.35,a:swell(.18,.36),gain:.7});
+      thump(b,{at:.19,f:130,to:46,dur:.18,gain:.9});
+      return ring(b,{at:.192,f:v?640:580,parts:IRON,gain:.4,long:.7}); // щелчок челюстей
+    }],
+    'root_maw.slam':[1,1.15,()=>{
+      const b=buf(1.7);
+      voice(b,{dur:.32,f:[[0,52],[.27,88],[.32,76]],say:'uo',size:.58,rough:1,breath:.4,a:swell(.26,.32),gain:.4});
+      thump(b,{at:.275,f:84,to:27,dur:.9,gain:1});
+      wind(b,{at:.27,dur:.5,f:[[0,1500],[.5,160]],q:.7,type:'lp',a:decay(.004,.12),gain:.6});
+      return crackle(b,{at:.28,dur:.9,n:70,f:1500,fade:1,gain:.4});
+    }],
+    'root_maw.roots':[3,.75,v=>{
+      const b=buf(.8);
+      for(let i=0;i<4;i++)ring(b,{at:i*.022,f:[210,240,190][v]*(1+i*.21),parts:IRON,gain:.3,long:.9});
+      thump(b,{f:118,to:42,dur:.24,gain:.8});
+      return crackle(b,{dur:.5,n:46,f:1900,fade:1,gain:.55});
+    }],
+    'root_maw.hurt':[3,.65,v=>{
+      const b=buf(.6);
+      voice(b,{dur:.3,f:[[0,[96,88,106][v]],[.3,58]],say:['oa','uo','ao'][v],size:.62,rough:.95,a:swell(.04,.3),gain:.75});
+      thump(b,{f:120,to:50,dur:.14,gain:.5});
+      return crackle(b,{dur:.2,n:14,f:1600,fade:1,gain:.3});
+    }],
+    'root_maw.death':[2,1,v=>{
+      const b=buf(2.6);
+      voice(b,{dur:1.6,f:[[0,v?104:96],[.3,v?116:108],[1.6,36]],say:'oau',size:.58,rough:1,breath:.35,a:swell(.2,1.6),gain:.8});
+      thump(b,{at:.46,f:80,to:28,dur:.8,gain:.9});
+      return crackle(b,{at:.4,dur:1.9,n:150,f:1500,fade:1,gain:.5});
+    }],
+    'root_maw.spawn':[2,.7,v=>{
+      const b=buf(1.7);
+      crackle(b,{dur:.95,n:70,f:1400,gain:.55});
+      voice(b,{at:.3,dur:1.1,f:[[0,48],[.5,v?82:74],[1.1,52]],say:'uoa',size:.58,rough:1,breath:.45,a:swell(.5,1.1),gain:.6});
+      return thump(b,{at:.78,f:88,to:32,dur:.5,gain:.7});
+    }],
+    'root_maw.voice':[3,.46,v=>{
+      const b=buf(1.8),d=[1.3,1,1.5][v];
+      voice(b,{dur:d,f:[[0,50],[d*.4,[72,64,60][v]],[d,44]],say:['uou','oau','uo'][v],size:.58,rough:1,breath:.5,gain:.85});
+      return crackle(b,{at:d*.3,dur:.6,n:10,f:1300,gain:.14});
+    }],
+
     // ---------- Звонарь утопших: бронза, цепи, вода ----------
     'bell_ringer.windup':[1,.6,()=>{
       const b=buf(.75),x=buf(.72);

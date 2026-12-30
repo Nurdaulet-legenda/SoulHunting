@@ -8,7 +8,8 @@ const synth=require('../synth.js')();
 global.window={};require('../sprites.js');
 const SPR=window.SPRITES,dir=process.argv[3],done=[];
 const check=(ok,msg)=>{assert.ok(ok,msg);done.push(msg)};
-const CAST=['pixie','moon','alchemist','swamp_spirit','fire_reaper','irden','bell_ringer'];
+const CAST=['pixie','moon','alchemist','swamp_spirit','fire_reaper','irden','bell_ringer',
+  'crown_knight','night_hook','scarlet_bell','grave_moth','root_maw'];
 
 // ---------- Сэмплы ----------
 const loudest=(d,rate)=>{ // середина самого громкого отрезка в 30 мс
@@ -31,14 +32,16 @@ for(const [name,n] of Object.entries(synth.count)){
 check(true,'сэмплы без брака, перегрузки и щелчков: '+Object.values(made).flat().length);
 for(const who of CAST)for(const act of ['spawn','death','hurt','voice'])assert.ok(made[who+'.'+act],who+' молчит: '+act);
 const prints=CAST.map(who=>made[who+'.death'][0].data.length+'/'+made[who+'.hurt'][0].data.length);
-check(new Set(prints).size===CAST.length,'у семи персонажей свои голоса появления, боли, гибели и речи');
+check(new Set(prints).size===CAST.length,'у '+CAST.length+' персонажей свои голоса появления, боли, гибели и речи');
 // [кто, действие, звук, кадр запуска, кадр попадания]. Самое громкое место обязано совпасть с попаданием.
 for(const [who,act,name,cue,hit] of [
   ['pixie','spark','spark',2,2],['pixie','nova','nova',0,7],['moon','cut','cut',4,8],['moon','blink','blink',0,7],['moon','orbit','orbit',0,11],
   ['moon','eclipse','eclipse',0,8],['alchemist','throw','throw',4,7],
   ['swamp_spirit','slash','slash',2,4],['swamp_spirit','thrust','thrust',2,4],['fire_reaper','scythe','scythe',2,4],['fire_reaper','fireball_cast','fireball_cast',1,5],
   ['fire_reaper','flame_wave','flame_wave',3,6],['irden','scythe','scythe',2,4],['irden','fireball_cast','fireball_cast',1,5],['irden','flame_wave','flame_wave',3,6],
-  ['bell_ringer','swing','swing',2,8],['bell_ringer','crack','crack',0,5]]){
+  ['bell_ringer','swing','swing',2,8],['bell_ringer','crack','crack',0,5],
+  ['crown_knight','slash','slash',2,5],['crown_knight','rise','slash',1,4],['crown_knight','breach','breach',1,3],['crown_knight','whirl','whirl',0,10],['crown_knight','rage','rage',0,5],
+  ['night_hook','strike','strike',2,5],['night_hook','cast','cast',2,5],['scarlet_bell','mace','mace',2,5],['grave_moth','dive','dive',1,5],['root_maw','bite','bite',2,5],['root_maw','slam','slam',2,6]]){
   const ms=SPR[who==='irden'?'fire_reaper':who].animations[act].frame_ms;
   for(const {rate,data} of made[who+'.'+name]){
     const late=loudest(data,rate)*1000-(hit-cue)*ms;
@@ -86,9 +89,9 @@ check(true,'удары звучат в кадр попадания');
       const missing=await p.evaluate(()=>{
         const out=[],need=(who,name,list)=>{if(!list.includes(who+'.'+name))out.push(who+'.'+name+' ← '+list)};
         const rnd=Math.random;let calls=0;
-        for(const kind of ['pixie','moon','alchemist','swamp_spirit','fire_reaper']){
+        for(const kind of ['pixie','moon','alchemist','crown_knight','swamp_spirit','fire_reaper']){
           run(kind);const a=G.player;
-          const names={pixie:['spark','comet','nova','shine'],moon:['cut','blink','orbit','eclipse'],alchemist:['throw','spray','throw','inspect'],
+          const names={pixie:['spark','comet','nova','shine'],moon:['cut','blink','orbit','eclipse'],alchemist:['throw','spray','throw','inspect'],crown_knight:['slash','breach','whirl','rage'],
             swamp_spirit:['slash','thrust','sword_return','vanish'],fire_reaper:['scythe','fireball_cast','flame_wave','ignite']}[kind];
           ['primary','secondary','special','super'].forEach((slot,i)=>need(kind,names[i],heard(()=>act(a,()=>SKILLS[kind][slot](a)))));
           run(kind);const b=G.player;

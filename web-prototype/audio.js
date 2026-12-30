@@ -13,6 +13,11 @@ const CUES={
   alchemist:{spawn:[0],throw:[4],spray:[3],inspect:[0],death:[0]},
   swamp_spirit:{spawn:[0],slash:[2],thrust:[2],sword_return:[3],vanish:[0],reveal:[0],death:[0]},
   fire_reaper:{spawn:[0],scythe:[2],fireball:[1,()=>'fireball_cast'],fireball_cast:[1],flame_wave:[3],ignite:[0],cooldown:[0],death:[0]},
+  crown_knight:{spawn:[0],slash:[2],rise:[1,()=>'slash'],breach:[1],whirl:[0],rage:[0],death:[0]},
+  night_hook:{spawn:[0],strike:[2],cast:[2],death:[0]},
+  scarlet_bell:{spawn:[0],ring:[3],mace:[2],death:[0]},
+  grave_moth:{spawn:[0],dive:[1],death:[0]},
+  root_maw:{spawn:[0],bite:[2],slam:[2],death:[0]},
   bell_ringer:{spawn:[0],toll:[0,()=>'windup'],swing:[2],crack:[0],death:[0]}
 };
 CUES.irden=CUES.fire_reaper;
@@ -119,7 +124,7 @@ if(desktop||mobileApp)wakeSound();
 function loadSounds(){
   const order=[...(intro.on?['intro']:[]),'ui','inst.choir','inst.drone','inst.box','inst.harp','inst.bell','inst.cello','inst.chant','inst.water','inst.whisper',
     'inst.air','inst.piano','inst.pad','inst.flute',profile?.hero||'pixie','world','inst.clean','inst.kick','inst.snare','inst.hat',
-    'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','bell_ringer','irden','intro'];
+    'inst.bassgtr','inst.mute','inst.power','inst','swamp_spirit','fire_reaper','night_hook','grave_moth','bell_ringer','scarlet_bell','root_maw','irden','intro'];
   const place=id=>order.findIndex(p=>id===p||id.startsWith(p+'.'));
   const queue=Object.keys(sound.count).sort((a,b)=>place(a)-place(b))
     .flatMap(id=>Array.from({length:sound.count[id]},(_,v)=>id+'#'+v));
@@ -219,11 +224,11 @@ function audioTick(dt){
   // Сбой звука не должен останавливать игру
   if(sound.mix?.ctx.state==='running')try{mixTick()}catch(e){sound.off=true;sound.mix=null;console.error(e)}
 }
-// Мирон ступает ногами, духи оставляют за собой слабый звон или шорох
+// Мирон и Ратмир ступают ногами, духи оставляют за собой слабый звон или шорох
 function stepTick(dt){
   const a=G.state==='hall'?hall.p:G.player;
   if(a.action||a.dead)return;
-  if(a.kind==='alchemist'){
+  if(HEROES[a.kind]?.feet){
     const f=a.anim.name==='run'?frameOf(a):-1;
     if(f!==foot&&(f===1||f===5))voiceOf(a,'step',{drift:.08});
     foot=f;return;
