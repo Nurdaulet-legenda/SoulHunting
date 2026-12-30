@@ -1,22 +1,23 @@
 'use strict';
 let hall;
-// Фон лобби — art/scenes/hall-garden.png: зал, под ним по лестнице сад с прудом. Ширина рисунка 640 единиц.
-// x, y — где стоят ноги героя, reach — с какого расстояния работает F, ly — высота подписи.
+// Верх — lobby_decorated.png, с нижней ступеньки продолжается исходный сад из hall-garden.png.
 const HALL_W=640,HALL_H=640*1882/1672;
-// Приближение камеры и размер героев относительно комнаты. Меняются независимо друг от друга.
-const HALL_ZOOM=1.45,HERO_SIZE=.574;
-const gate={name:'Врата прилива',hint:'Выбрать путь',x:320,y:66,reach:36,ly:81,use:()=>journey()};
-const circle={name:'Круг душ',hint:'Укрепить духа',x:320,y:180,reach:44,ly:262,use:()=>circleMenu()};
+const GARDEN_ZOOM=1.45,HERO_SIZE=.68;
+// x, y — точка на полу, reach — с какого расстояния работает F.
+const gate={name:'Врата прилива',hint:'Выбрать путь',x:320,y:66,reach:44,use:()=>journey()};
+const circle={name:'Круг душ',hint:'Укрепить духа',x:320,y:196,reach:54,use:()=>circleMenu()};
 const spots=[gate,circle,
-  {name:'Оружейная',hint:'Закалить оружие',x:548,y:76,reach:50,ly:84,use:()=>armoryMenu()},
-  {name:'Стол алхимика',hint:'Руны и достижения',x:96,y:76,reach:50,ly:84,use:()=>runes()},
-  {name:'Котёл',get hint(){return profile.hearth?'Котёл пробуждён':'Пробудить котёл'},x:84,y:300,reach:44,lx:74,ly:347,use:()=>cauldronMenu()}
+  {name:'Оружейная',hint:'Закалить оружие',x:546,y:195,reach:52,use:()=>armoryMenu()},
+  {name:'Стол алхимика',hint:'Руны и достижения',x:112,y:74,reach:36,use:()=>runes()},
+  {name:'Котёл',get hint(){return profile.hearth?'Котёл пробуждён':'Пробудить котёл'},x:84,y:300,reach:44,use:()=>cauldronMenu()}
 ];
 const candles=[[320,115],[268,137],[372,138],[249,181],[390,181],[266,224],[372,224],[319,249]];
 const braziers=[[62,563],[577,563]];
 // Контур пола по часовой стрелке. Пруд, мебель, жаровни и скалы снаружи, поэтому берег — такая же стена.
 const floor=[
-  [24,74],[142,74],[142,64],[496,64],[496,74],[616,74],[616,288],[532,288],[532,326], // зал
+  [19,91],[39,91],[39,70],[149,70],[149,64],[188,64],[188,73],[230,73],[230,64],
+  [408,64],[408,73],[449,73],[449,64],[487,64],[487,101],[498,101],[498,123],[607,123],[607,129],[620,129],
+  [620,288],[532,288],[532,326],[472,326],[472,314],[448,314],[448,326],[442,326],[442,309],[393,309],[393,326],
   [349,326],[349,404],[372,410],[398,410],[412,420],[424,429],[434,429],[436,422],[504,422],[508,440],[524,445], // лестница, стена сада
   [526,452],[542,457],[564,463],[582,463],[583,474],[598,480],[612,494],[618,498],[618,543],[585,547], // алтарь, правая колонна
   [577,552],[566,556],[562,563],[566,570],[577,574],[592,575],[592,582],[606,592],[618,594],[618,604],[606,612],[584,630],[562,638],[556,650],[554,658],[534,663], // жаровня, правые скалы
@@ -35,41 +36,73 @@ const floor=[
   [478,452],[466,455],[452,449],[446,445],[438,440],[418,440],[398,436],[380,437],[372,446], // берег сверху
   [347,446],[347,468],[290,468],[290,446],[250,447],[244,440],[208,440],[204,446],[184,447],[170,444],[140,444], // причал
   [136,438],[142,432],[148,423],[206,422],[212,428],[226,429],[236,421],[246,411],[268,410],[290,404], // стена сада слева
-  [290,326],[108,326],[108,292],[24,292]
+  [290,326],[269,326],[269,314],[174,314],[174,326],
+  [108,326],[108,292],[19,292],[19,248],[55,248],[55,227],[19,227],[19,181],[23,181],[23,125],[35,125],[35,114],[19,114]
+];
+// Основания мебели. Контур выше основания перекрывает героя, проходящего сзади.
+const furniture=[
+  [186,104,229,118], // подушка под автоматом
+  [32,135,127,151,[[60,95],[119,95],[119,133],[123,133],[123,149],[58,149],[58,133],[60,133]]],
+  [23,163,51,181],[129,163,159,181],[51,188,129,203,[[56,172],[124,172],[124,199],[56,199]]],
+  [93,250,190,298,[[97,259],[110,259],[114,250],[128,245],[160,245],[172,250],[178,259],[186,259],[186,272],[172,272],[163,286],[116,286],[107,272],[97,272]]],
+  [490,169,610,191,[[494,156],[518,156],[518,173],[524,173],[524,155],[566,155],[566,180],[494,180]]],
+  [480,252,515,274,[[483,241],[492,241],[492,229],[505,226],[505,241],[513,241],[513,249],[505,249],[505,271],[489,271],[489,249],[483,249]]],
+  [523,253,561,272,[[527,246],[532,235],[544,230],[556,236],[558,249],[552,258],[552,267],[530,267],[531,257]]],
+  [566,254,620,274,[[568,246],[599,243],[599,254],[620,249],[620,270],[574,270]]]
 ];
 // Предметы, за которые можно зайти: [линия пола, вырез]. Если герой дальше этой линии, рисуем их поверх него.
 const brazier=x=>[563,[[-5,-17],[-3,-26],[0,-30],[4,-23],[5,-18],[10,-18],[9,-13],[4,-9],[4,-6],[9,-3],[9,2],[0,4],[-8,2],[-8,-3],[-3,-6],[-3,-10],[-8,-13],[-9,-18]].map(([a,b])=>[x+a,563+b])];
 const fronts=[
+  ...furniture.filter(box=>box[4]).map(([,,,y,shape])=>[y,shape]),
+  [309,[[399,326],[401,315],[411,307],[415,306],[415,293],[409,293],[409,289],[415,289],[415,281],[420,281],[420,289],[426,289],[426,293],[420,293],[420,305],[429,309],[438,319],[438,326]]],
+  [314,[[201,296],[208,288],[230,288],[230,285],[237,285],[237,288],[260,288],[266,296],[263,296],[263,323],[204,323],[204,296]]],
   [556,[[23,487],[34,480],[47,478],[48,536],[50,543],[54,550],[54,563],[40,567],[17,563],[17,548],[22,541],[23,535]]],
   [556,[[593,481],[600,479],[609,487],[616,490],[617,525],[618,538],[620,546],[623,550],[622,563],[605,566],[587,562],[587,548],[592,543],[595,535]]],
   ...braziers.map(([x])=>brazier(x))
-];
-const homes={pixie:[460,190],moon:[450,255],alchemist:[185,195]}; // все видны со старта
+].map(([y,shape])=>({y,shape,top:Math.min(...shape.map(q=>q[1])),
+  left:Math.min(...shape.map(q=>q[0])),right:Math.max(...shape.map(q=>q[0]))}));
+const homes={pixie:[circle.x,circle.y],moon:[378,308],alchemist:[148,101]};
 const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inhabitant(kind,x,y){
   const a=makeActor(kind,x,y,{scale:HERO_SIZE});
   play(a,'idle');
-  a.timer=1; a.goal=x; a.home=x; a.flip=x>320;
+  a.timer=1; a.home=x; a.flip=x>320;
   return a;
 }
 function enterHall(){
   closePage();
   G.state='hall'; G.run=null; G.shake=0;
-  const residents=HERO_KINDS.filter(k=>k!==profile.hero&&(k!=='moon'||profile.wins)).map(resident);
-  hall={p:inhabitant(profile.hero,circle.x,circle.y),residents,time:0,phase:0,pulse:0,moved:false};
+  const residents=HERO_KINDS.filter(k=>k!==profile.hero).map(resident);
+  // Если в центре уже парит Pixie, встаём на край круга. F сразу доступна для покупки ранга.
+  const x=circle.x+(profile.hero==='pixie'?0:38);
+  hall={p:inhabitant(profile.hero,x,circle.y),residents,time:0,phase:0,pulse:0,moved:false};
   hall.cam=hallView();
   startAction(hall.p,'spawn');
 }
 function resident(kind){
-  return inhabitant(kind,...homes[kind]);
+  const a=inhabitant(kind,...homes[kind]);
+  a.locked=heroLocked(kind);
+  a.reach=kind==='pixie'?34:44;
+  if(kind==='alchemist')turnTo(a,-1,-1);
+  if(kind==='moon'){a.flip=false;play(a,'watch')}
+  return a;
 }
 function hallTarget(){
   const {p}=hall;
-  return [...hall.residents,...spots].filter(n=>distanceTo(p,n)<(n.reach||46))
+  return [...hall.residents,...spots].filter(n=>distanceTo(p,n)<n.reach)
     .sort((a,b)=>distanceTo(p,a)-distanceTo(p,b))[0];
 }
 function talk(npc){
   const hero=HEROES[npc.kind];
+  if(npc.locked){
+    openPage(hero.title,[['Назад',closePage]],closePage,[
+      ...Array(5).fill(''),
+      '«Слышишь звон? Я слышу его даже сквозь камень.»','',
+      'Чтобы принять этот облик, заверши любую охоту с победой.',
+      'Короткий путь к Звонарю — «Переправа у колокола».'
+    ],spiritPortrait(npc.kind));
+    return;
+  }
   voiceOf(npc,'voice',{gain:2.2});
   openPage(hero.title,[
     ['Принять облик',()=>{
@@ -147,6 +180,13 @@ function hallWalls(p){
     const d=Math.hypot(dx,dy);
     p.x=x+13*dx/d;p.y=y+9*dy/d;
   }
+  for(const [left,top,right,bottom] of furniture){
+    if(p.x<=left||p.x>=right||p.y<=top||p.y>=bottom)continue;
+    const d=Math.min(p.x-left,right-p.x,p.y-top,bottom-p.y);
+    if(d===p.x-left)p.x=left;
+    else if(d===right-p.x)p.x=right;
+    else p.y=d===p.y-top?top:bottom;
+  }
   if(onFloor(p.x,p.y))return;
   let best=1e9,nx=p.x,ny=p.y;
   for(let i=0,j=floor.length-1;i<floor.length;j=i++){
@@ -156,15 +196,17 @@ function hallWalls(p){
   }
   p.x=nx;p.y=ny;
 }
-// Камера держит героя в центре и не показывает ничего за краем рисунка
+// В зале видны сразу все трое. На лестнице плавно переходим к прежней камере сада.
 function hallView(){
-  const {p}=hall,w=VIEW_W/HALL_ZOOM,h=VIEW_H/HALL_ZOOM;
-  return {x:clamp(p.x-w/2,0,HALL_W-w),y:clamp(p.y-20-h/2,0,HALL_H-h)};
+  const {p}=hall,u=clamp((p.y-308)/116,0,1),k=u*u*(3-2*u);
+  const w=VIEW_W/(1+(GARDEN_ZOOM-1)*k),h=w*VIEW_H/VIEW_W;
+  return {x:clamp(p.x-w/2,0,HALL_W-w),y:k*clamp(p.y-20-h/2,0,HALL_H-h),w};
 }
 function updateHall(dt){
   moveHall(dt);
   const view=hallView(),k=1-Math.exp(-8*dt);
   hall.cam.x+=(view.x-hall.cam.x)*k;hall.cam.y+=(view.y-hall.cam.y)*k;
+  hall.cam.w+=(view.w-hall.cam.w)*k;
 }
 function moveHall(dt){
   const {p,chosen:npc}=hall;
@@ -194,22 +236,29 @@ function moveHall(dt){
     if(!p.action)play(p,ix||iy?'fly':'idle');
   }
   tickAnim(p,dt);
-  for(const n of hall.residents)updateResident(n,p,dt);
+  const target=hallTarget();
+  for(const n of hall.residents)updateResident(n,p,dt,n===target);
 }
-function updateResident(npc,p,dt){
-  const near=hallTarget()===npc;
-  if(near){turnTo(npc,p.x-npc.x,p.y-npc.y);if(!npc.action)play(npc,'idle')}
-  else if(!npc.action){
+function updateResident(npc,p,dt,near){
+  if(near){
+    turnTo(npc,p.x-npc.x,p.y-npc.y);
+    if(!npc.action)play(npc,'idle');
+    npc.timer=0;
+  }else if(!npc.action){
     npc.timer-=dt;
-    if(npc.timer<=0){
-      npc.timer=rand(2.3,4.7);
-      npc.goal=npc.home+rand(-28,28);
-      if(npc.kind==='moon')play(npc,'watch');
-      else if(npc.kind==='alchemist'){turnTo(npc,rand(-1,1),1);startAction(npc,'inspect')}
-      else startAction(npc,pick(['spark','shine','nova']));
-    }else if(Math.abs(npc.goal-npc.x)>1){
-      turnTo(npc,npc.goal-npc.x,0);npc.x+=Math.sign(npc.goal-npc.x)*dt*25;play(npc,'fly');
-    }else if(npc.anim.name!=='watch')play(npc,'idle');
+    if(npc.kind==='moon'){
+      // Странник следит за серпом, затем даёт ему опуститься рядом с мечом.
+      npc.flip=false;
+      play(npc,hall.time%6.6<4.95?'watch':'idle');
+    }else if(npc.timer<=0){
+      npc.timer=rand(2.4,4.2);
+      if(npc.kind==='alchemist'){
+        turnTo(npc,-1,1);startAction(npc,'inspect');
+      }else startAction(npc,'shine');
+    }else{
+      if(npc.kind==='alchemist')turnTo(npc,-1,-1);
+      play(npc,'idle');
+    }
   }
   tickAnim(npc,dt);
 }
@@ -234,7 +283,14 @@ function drawCircle(c,t,near){
 }
 function drawLights(c,t){
   for(const x of [278,361])glow(c,x,29,30,'#3df5ff',.3+.1*Math.sin(t*9+x));
-  for(const [x,y] of [[86,29],[601,29],[276,333],[362,333]])glow(c,x,y,24,'#ffb03a',.26+.05*Math.sin(t*5+x));
+  for(const [x,y] of [[56,29],[601,29],[276,333],[362,333],[127,37],[550,75]])glow(c,x,y,24,'#ffb03a',.26+.05*Math.sin(t*5+x));
+  glow(c,90,115,40,'#49bbff',.18+.04*Math.sin(t*6));
+  glow(c,417,305,25,'#6beaff',.26+.1*Math.sin(t*2));
+  if(options.detail){
+    const u=t%4/4;
+    glow(c,417,308-u*16,8,'#c2fcff',.8*Math.sin(u*Math.PI));
+    for(const x of [209,429])glow(c,x,39,30,x===209?'#34faff':'#eb55ff',.15+.06*Math.sin(t*3+x));
+  }
   if(options.detail)for(const [x,y] of candles)glow(c,x,y-9,19,'#ff9a2c',.24+.1*Math.sin(t*11+x+y));
   const lit=profile.hearth;
   glow(c,72,312,lit?46:26,'#52ffe6',(lit?.5:.22)+.08*Math.sin(t*4));
@@ -287,57 +343,81 @@ function drawFlames(c,t){
 function drawHall(c){
   const {p,residents,cam,time:t}=hall,target=hallTarget();
   // Камеру и героев ставим на целые точки экрана: рисунок не дрожит и не расплывается
-  const dot=HALL_ZOOM*S,snap=v=>Math.round(v*dot)/dot,cx=snap(cam.x),cy=snap(cam.y);
+  const zoom=VIEW_W/cam.w,dot=zoom*S,snap=v=>Math.round(v*dot)/dot,cx=snap(cam.x),cy=snap(cam.y);
+  const bottom=cy+VIEW_H/zoom;
   const backdrop=()=>{
-    const ratio=dot*HALL_W/1672;
+    const ratio=dot*HALL_W/G.hall.width;
     c.imageSmoothingEnabled=Math.abs(ratio-Math.round(ratio))>.01;
-    c.drawImage(G.hall,0,0,HALL_W,HALL_H);c.imageSmoothingEnabled=false;
+    if(bottom>VIEW_H)c.drawImage(G.garden,0,0,HALL_W,HALL_H);
+    if(cy<VIEW_H)c.drawImage(G.hall,0,0,HALL_W,VIEW_H);
+    c.imageSmoothingEnabled=false;
   };
-  c.save();c.scale(HALL_ZOOM,HALL_ZOOM);c.translate(-cx,-cy);
+  c.save();c.scale(zoom,zoom);c.translate(-cx,-cy);
   backdrop();
   if(cy<340){drawCircle(c,t,target===circle);drawLights(c,t);drawGate(c,t,target===gate)}
-  if(cy+VIEW_H/HALL_ZOOM>340)drawGarden(c,t);
-  motes(c,t);c.save();c.translate(0,360);motes(c,t+37);c.restore();
-  const actors=[...residents,p],list=actors.map(a=>[a.y,()=>drawInhabitant(c,a,snap)]);
-  for(const [y,shape] of fronts){
-    if(!actors.some(a=>a.y<y&&a.y>y-90&&Math.abs(a.x-shape[0][0])<60))continue;
+  if(cy<VIEW_H)motes(c,t);
+  if(bottom>VIEW_H){
+    drawGarden(c,t);
+    c.save();c.translate(0,VIEW_H);motes(c,t+37);c.restore();
+  }
+  const list=[...residents,p].map(a=>[a.y,()=>drawInhabitant(c,a,snap)]);
+  for(const {y,shape,top,left,right} of fronts){
+    // Из троих за мебель может зайти только тот, кем управляет игрок.
+    if(p.y>=y||p.y<top-8||p.x<=left-28||p.x>=right+28)continue;
     list.push([y,()=>{
       c.save();c.beginPath();for(const q of shape)c.lineTo(...q);c.closePath();c.clip();backdrop();c.restore();
     }]);
   }
   for(const [,draw] of list.sort((a,b)=>a[0]-b[0]))draw();
-  if(cy+VIEW_H/HALL_ZOOM>480)drawFlames(c,t);
+  if(bottom>480)drawFlames(c,t);
   // Метка поверх всего, чтобы не потерять героя за колонной
   if(!hall.travel)gem(c,snap(p.x),snap(p.y-79*HERO_SIZE+Math.sin(t*4)),4);
   c.restore();
   if(page)return;
-  const place=(x,y)=>[(x-cx)*HALL_ZOOM,(y-cy)*HALL_ZOOM];
   shadow(c,50,12,130);shadow(c,600,12,110);
   // Название места показываем при входе, дальше оно не закрывает рисунок
-  c.globalAlpha=clamp(4.5-t,0,1);
+  c.globalAlpha=hall.moved?0:clamp(4.5-t,0,1);
   shadow(c,320,18,150);label(c,'Зал забытых душ',320,17,15);
   c.globalAlpha=1;
   label(c,HEROES[p.kind].title,14,12,11,frost,'Georgia','left');
   label(c,profile.bank+' душ',625,12,11,gold,'Georgia','right');
   if(hall.travel)return;
-  for(const a of [...residents,...spots]){
-    const active=a===target,name=a.name||HEROES[a.kind].title;
-    const [x,y]=place(a.lx||a.x,a.ly||a.y-90*HERO_SIZE);
-    if(x<40||x>VIEW_W-40||y<20||y>VIEW_H-30)continue; // обрезанную краем подпись не показываем
-    shadow(c,x,y,active?80:58);
-    label(c,(active?keyTag('KeyF'):'')+name,x,y,active?12:9,active?frost:pearl);
-  }
-  // Пока герой не сдвинулся, внизу управление, потом действие рядом
-  const hint=!hall.moved||!target?null:target.kind?'Говорить и сменить облик':target.hint;
+  for(const a of residents)if(a.locked&&a!==target)drawLock(c,(a.x-cx)*zoom,(a.y-88*HERO_SIZE-cy)*zoom);
+  if(!target&&hall.moved)return;
+  // Подсказка на нижней стене не перекрывает лиц и доступна при подходе с любой стороны.
   shadow(c,320,346,230);shadow(c,320,346,190);
-  label(c,hint?(touch.on?'':keyName('KeyF')+'   ·   ')+hint:touch.on?'Левый палец — движение     Кнопка справа — действие':'WASD / стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,346,11,hint?frost:pearl,'Segoe UI');
+  if(!hall.moved){
+    label(c,touch.on?'Левый палец — движение     Кнопка справа — действие':'WASD / стрелки — движение     '+keyName('KeyF')+' — действие     Esc — пауза',320,346,11,pearl,'Segoe UI');
+    return;
+  }
+  const name=keyTag('KeyF')+(target.name||HEROES[target.kind].title);
+  const hint=target.locked?'Откроется после первой победы':target.kind?'Поговорить':target.hint;
+  c.save();
+  c.font='12px Georgia';
+  const w=c.measureText(name).width;
+  c.font='11px Segoe UI';
+  const x=320-(w+c.measureText(hint).width+22)/2;
+  label(c,name,x,346,12,target.locked?'#d3d6dd':frost,'Georgia','left');
+  if(target.locked)drawLock(c,x+w+11,346);
+  else gem(c,x+w+11,346,4,gold);
+  label(c,hint,x+w+22,346,11,pearl,'Segoe UI','left');
+  c.restore();
+}
+function drawLock(c,x,y){
+  c.save();c.translate(Math.round(x),Math.round(y));
+  c.fillStyle='#121322';c.fillRect(-5,-2,10,8);c.fillRect(-4,-5,8,4);
+  c.fillStyle='#d2d5dd';c.fillRect(-4,-1,8,6);c.fillRect(-3,-5,6,4);
+  c.fillStyle='#353747';c.fillRect(-1.5,-3.5,3,2.5);c.fillRect(-1,1,2,2);
+  c.restore();
 }
 function drawInhabitant(c,a,snap){
   const scale=a.scale,feet=HEROES[a.kind].feet;
   const sy=feet?a.y-feet*scale:a.y-36*HERO_SIZE+Math.sin(hall.time*2+a.home)*1.5;
-  mist(c,a.x,a.y,27*HERO_SIZE,7*HERO_SIZE,.32);
-  glow(c,a.x,sy,40*HERO_SIZE,a.kind==='moon'?'#a99bff':'#8ff4ff',.28);
+  c.save();c.translate(a.x,a.y);c.scale(1,.25);
+  glow(c,0,0,30*scale,'#030513',.8);c.restore();
+  glow(c,a.x,sy,44*scale,a.locked?'#c6c6c6':a.kind==='moon'?'#a99bff':'#8ff4ff',a.locked?.17:.28);
   c.save();c.translate(snap(a.x),snap(sy));
+  if(a.locked)c.filter=lockedFilter;
   drawSprite(c,frameRect(a.def,sideAnim(a),frameOf(a)),0,0,mirrored(a),scale,actorOpacity(a),false);
   c.restore();
 }

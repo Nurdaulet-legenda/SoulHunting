@@ -50,18 +50,26 @@ function titleScreen(){
     ...(desktop?[[tr('Выход','Exit'),()=>desktop.postMessage('exit')]]:[])
   ],null);
 }
+const lockedFilter='grayscale(1) brightness(1.15)';
+function spiritPortrait(kind){
+  return c=>{
+    c.save();
+    if(heroLocked(kind))c.filter=lockedFilter;
+    glow(c,320,121,65,'#78cbff',.23);
+    const a=SPR[kind].animations.idle;
+    drawSprite(c,frameRect(SPR[kind],'idle',Math.floor(page.age*1000/a.frame_ms)%a.frames),320,111,false,1.25,1,false);
+    c.restore();
+  };
+}
 function collection(i){
   const kind=HERO_KINDS[i], h=HEROES[kind];
   openPage(h.title,[[tr('Следующий дух','Next spirit'),()=>collection((i+1)%HERO_KINDS.length)],
     [tr('Назад','Back'),titleScreen]],titleScreen,[
     ...Array(5).fill(''),
     h.story,
-    Object.values(h.skills).map(s=>s.name).join('   ·   ')
-  ],c=>{
-    glow(c,320,121,65,'#78cbff',.23);
-    const a=SPR[kind].animations.idle;
-    drawSprite(c,frameRect(SPR[kind],'idle',Math.floor(page.age*1000/a.frame_ms)%a.frames),320,111,false,1.25,1,false);
-  });
+    Object.values(h.skills).map(s=>s.name).join('   ·   '),
+    ...(heroLocked(kind)?[tr('Облик откроется после первой победы.','Win a hunt to unlock this spirit.')]:[])
+  ],spiritPortrait(kind));
 }
 function settings(back,index=0){
   const toggle=(k,n)=>()=>{options[k]=n?(options[k]+1)%n:!options[k];save();resize();settings(back,page.index)};

@@ -30,7 +30,8 @@ class Sign {
                 if (e.getName().startsWith("assets/")) files++;
             }
             for (String name : new String[]{"classes.dex", "resources.arsc", "assets/web-prototype/index.html",
-                    "assets/web-prototype/game.js", "assets/art/scenes/hall-garden.png", "assets/art/tiles/tileset.png"})
+                    "assets/web-prototype/game.js", "assets/art/scenes/lobby_decorated.png",
+                    "assets/art/scenes/hall-garden.png", "assets/art/tiles/tileset.png"})
                 if (zip.getEntry(name) == null) throw new Exception("Нет файла " + name);
         }
         System.out.println("game files: " + files);

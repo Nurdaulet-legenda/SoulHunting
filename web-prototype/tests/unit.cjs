@@ -24,8 +24,10 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
     await key('Escape');await key('Enter');await state('hall');
     if(process.argv[4]==='alchemist'){
       await p.keyboard.down('ArrowLeft');
+      await p.waitForFunction(()=>hall.p.x<=171&&(keys.clear(),true));
+      await p.keyboard.up('ArrowLeft');await p.keyboard.down('ArrowUp');
       await p.waitForFunction(()=>hallTarget()?.kind==='alchemist'&&(keys.clear(),true));
-      await p.keyboard.up('ArrowLeft');await key('f');await key('Enter');
+      await p.keyboard.up('ArrowUp');await key('f');await key('Enter');
       await p.waitForFunction(()=>profile.hero==='alchemist');
       await p.reload();await state('title');await key('Enter');await state('hall');
     }
@@ -146,7 +148,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name+'.html')).href;
       hallAction();page.rows[0][1]();closePage(); // герой возвращается прямо в круг
       check(profile.ranks.pixie===1&&profile.bank===bank-4,'rank');
       const moon=hall.residents.find(n=>n.kind==='moon');
-      hall.p.x=moon.x;hall.p.y=moon.y+32;hallAction();page.rows[0][1]();frames(120);
+      hall.p.x=moon.x-32;hall.p.y=moon.y;hallAction();page.rows[0][1]();frames(120);
       check(profile.hero==='moon','unlock');
       return {bank:profile.bank};
     },[Number(process.argv[3]||31415),['combat','alchemist'].includes(process.argv[4])]);

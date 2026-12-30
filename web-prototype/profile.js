@@ -18,6 +18,7 @@ function withPixie(p){
   return p;
 }
 let profile = null, options = {...defaults}, saveWarning = '';
+const heroLocked=kind=>kind==='moon'&&!profile?.wins;
 
 try {
   const data = JSON.parse(localStorage.getItem(SAVE_KEY));
